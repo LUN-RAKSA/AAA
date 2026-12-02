@@ -1,0 +1,3491 @@
+/**
+ * Storage Manager for AI Face Scan Student Attendance System
+ * Handles LocalStorage persistence, seed data generation, and CSV export.
+ */
+
+const STORAGE_KEYS = {
+  STUDENTS: 'face_attendance_students',
+  LOGS: 'face_attendance_logs',
+  SETTINGS: 'face_attendance_settings',
+  TRASH: 'face_attendance_deleted_students',
+  AUTH: 'face_attendance_auth_session',
+  TERM_CONTROL: 'face_attendance_term_control',
+  EXAMS: 'face_attendance_exams',
+  GRADES: 'face_attendance_grades',
+  ADMINS: 'face_attendance_admins',
+  ADMIN_LOGS: 'face_attendance_admin_logs',
+  BRANCHES: 'face_attendance_branches',
+  COURSES: 'face_attendance_courses',
+  LOGBOOK: 'face_attendance_logbook',
+  STUDENT_LOGBOOK: 'face_attendance_student_logbook'
+};
+
+// Default Pre-Configured Branches Directory
+const DEFAULT_BRANCHES = ['Funmall', 'Aeon1', 'Peng Huot', 'Chip Mong 271', 'OCIC'];
+
+// Default Pre-Configured Administrators Directory
+const DEFAULT_ADMINS = [
+  {
+    username: 'lunraksa',
+    name: 'LUN RAKSA',
+    role: 'Head Administrator',
+    photo: 'assets/lun_raksa.jpg',
+    email: 'raksa.lun@robotics.edu',
+    phone: '+855 12 888 999',
+    bio: 'Robotics & AI Department Head',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'rompheaktra',
+    name: 'ROM PHEAKTRA',
+    role: 'Lead Instructor',
+    photo: 'assets/rom_pheaktra.jpg',
+    email: 'pheaktra.rom@robotics.edu',
+    phone: '+855 12 777 666',
+    bio: 'Hardware & Microcontroller Specialist',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'seangnavorn',
+    name: 'SEANG NAVORN',
+    role: 'System Administrator',
+    photo: 'assets/seang_navorn.jpg',
+    email: 'navorn.seang@robotics.edu',
+    phone: '+855 12 555 444',
+    bio: 'Database & Network Engineer',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'nysokchanthyphynit',
+    name: 'NY SOKCHANTHYPHYNIT',
+    role: 'School Director',
+    photo: 'assets/ny_sokchanthyphynit.jpg',
+    email: 'phynit.ny@robotics.edu',
+    phone: '+855 12 333 222',
+    bio: 'Academic Dean & STEM Lead',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'leab',
+    name: 'MENG KIMLEAP',
+    role: 'Head Administrator',
+    photo: 'assets/leab.jpg',
+    email: 'bleab@robotics.edu',
+    phone: '+855 12 333 222',
+    bio: 'Academic Dean & STEM Lead',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'bleab',
+    name: 'MENG KIMLEAP',
+    role: 'Head Administrator',
+    photo: 'assets/leab.jpg',
+    email: 'bleab@robotics.edu',
+    phone: '+855 12 333 222',
+    bio: 'Academic Dean & STEM Lead',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'reach',
+    name: 'SENG SOVANNAREACH',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/reach.jpg',
+    email: 'reach@robotics.edu',
+    phone: '+855 12 777 888',
+    bio: 'Robotics Department Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'bunchhay',
+    name: 'TAN BUNCHHAY',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/bunchhay.jpg',
+    email: 'bunchhay@robotics.edu',
+    phone: '+855 12 999 000',
+    bio: 'Robotics & AI Department Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'romdoul',
+    name: 'HENGKOENG ROMDOUL',
+    role: 'Administrator',
+    photo: 'assets/romdoul.jpg',
+    email: 'romdoul@robotics.edu',
+    phone: '+855 12 444 555',
+    bio: 'Robotics & Academic Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'socheata',
+    name: 'VIT SOCHEATA',
+    role: 'Administrator',
+    photo: 'assets/socheata.jpg',
+    email: 'socheata@robotics.edu',
+    phone: '+855 12 666 555',
+    bio: 'Robotics & Academic Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'sovanlyseth',
+    name: 'PHONN SOVANLYSETH',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/sovanlyseth.jpg',
+    email: 'sovanlyseth@robotics.edu',
+    phone: '+855 12 555 666',
+    bio: 'Robotics & STEM Department Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'kimhuoy',
+    name: 'CHOU KIMHUOY',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/chou_kimhuoy.jpg',
+    email: 'kimhuoy.chou@robotics.edu',
+    phone: '+855 12 777 888',
+    bio: 'Robotics & STEM Department Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'choukimhuoy',
+    name: 'CHOU KIMHUOY',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/chou_kimhuoy.jpg',
+    email: 'kimhuoy.chou@robotics.edu',
+    phone: '+855 12 777 888',
+    bio: 'Robotics & STEM Department Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'runsokheng',
+    name: 'RUN SOKHENG',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/run_sokheng.jpg',
+    email: 'runsokheng@robotics.edu',
+    phone: '+855 12 888 999',
+    bio: 'Robotics & STEM Department Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'sokheng',
+    name: 'RUN SOKHENG',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/run_sokheng.jpg',
+    email: 'runsokheng@robotics.edu',
+    phone: '+855 12 888 999',
+    bio: 'Robotics & STEM Department Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'seanmonyneath',
+    name: 'SEAN MONYNEATH',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/sean_monyneath.jpg',
+    email: 'seanmonyneath@robotics.edu',
+    phone: '+855 12 666 777',
+    bio: 'Robotics & STEM Department Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'monyneath',
+    name: 'SEAN MONYNEATH',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/sean_monyneath.jpg',
+    email: 'seanmonyneath@robotics.edu',
+    phone: '+855 12 666 777',
+    bio: 'Robotics & STEM Department Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'sronsovannary',
+    name: 'SRON SOVANNARY',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/sron_sovannary.jpg',
+    email: 'sronsovannary@robotics.edu',
+    phone: '+855 12 555 888',
+    bio: 'Robotics & STEM Department Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'sovannary',
+    name: 'SRON SOVANNARY',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/sron_sovannary.jpg',
+    email: 'sronsovannary@robotics.edu',
+    phone: '+855 12 555 888',
+    bio: 'Robotics & STEM Department Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'uongvoleak',
+    name: 'UONG VOLEAK',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/uong_voleak.jpg',
+    email: 'voleak.uong@robotics.edu',
+    phone: '+855 12 333 777',
+    bio: 'Robotics & STEM Department Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  }
+];
+
+const KNOWN_ADMIN_NAMES = {
+  'lunraksa': 'LUN RAKSA',
+  'rompheaktra': 'ROM PHEAKTRA',
+  'seangnavorn': 'SEANG NAVORN',
+  'nysokchanthyphynit': 'NY SOKCHANTHYPHYNIT',
+  'leab': 'MENG KIMLEAP',
+  'bleab': 'MENG KIMLEAP',
+  'reach': 'SENG SOVANNAREACH',
+  'bunchhay': 'TAN BUNCHHAY',
+  'romdoul': 'HENGKOENG ROMDOUL',
+  'socheata': 'VIT SOCHEATA',
+  'sovanlyseth': 'PHONN SOVANLYSETH',
+  'kimhuoy': 'CHOU KIMHUOY',
+  'choukimhuoy': 'CHOU KIMHUOY',
+  'runsokheng': 'RUN SOKHENG',
+  'sokheng': 'RUN SOKHENG',
+  'seanmonyneath': 'SEAN MONYNEATH',
+  'monyneath': 'SEAN MONYNEATH',
+  'sronsovannary': 'SRON SOVANNARY',
+  'sovannary': 'SRON SOVANNARY',
+  'uongvoleak': 'UONG VOLEAK',
+  'voleak': 'UONG VOLEAK'
+};
+
+// 5 Recognized Branches across AAA Robotics Academy
+const ACADEMY_BRANCHES = ['Funmall', 'Aeon1', 'Peng Huot', 'Chip Mong 271', 'OCIC'];
+
+/// Initial Seed Students Directory (Clean & Empty - Students created via registration)
+const DEFAULT_STUDENTS = [];
+
+// Historical Attendance Matrix Data
+const DEFAULT_TERM4_MATRIX = {};
+
+class StorageManager {
+  constructor() {
+    this.initStorage();
+  }
+
+  // Academy Branches Management (Create & retrieve dynamic branches)
+  getBranches() {
+    try {
+      const stored = JSON.parse(localStorage.getItem('face_attendance_branches'));
+      if (Array.isArray(stored) && stored.length > 0) {
+        return stored;
+      }
+    } catch (e) { }
+    return ['Funmall', 'Aeon1', 'Peng Huot', 'Chip Mong 271', 'OCIC'];
+  }
+
+  addBranch(newBranchName) {
+    if (!newBranchName) return null;
+    const clean = String(newBranchName).trim();
+    if (!clean) return null;
+    const branches = this.getBranches();
+    if (!branches.some(b => b.toLowerCase() === clean.toLowerCase())) {
+      branches.push(clean);
+      localStorage.setItem('face_attendance_branches', JSON.stringify(branches));
+      if (window.firebaseClient && window.firebaseClient.db) {
+        try {
+          window.firebaseClient.db.ref('branches').set(branches);
+        } catch (e) { }
+      }
+    }
+    return clean;
+  }
+
+  // Authentication & Session Management (Persisted across tabs and refreshes)
+  getSession() {
+    try {
+      const sess = sessionStorage.getItem(STORAGE_KEYS.AUTH);
+      if (sess) return JSON.parse(sess);
+      const local = localStorage.getItem(STORAGE_KEYS.AUTH);
+      if (local) {
+        const parsed = JSON.parse(local);
+        sessionStorage.setItem(STORAGE_KEYS.AUTH, local);
+        return parsed;
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  saveSession(userSession) {
+    const existing = this.getSession() || {};
+    const updated = { ...existing, ...userSession };
+    const serialized = JSON.stringify(updated);
+    sessionStorage.setItem(STORAGE_KEYS.AUTH, serialized);
+    try {
+      localStorage.setItem(STORAGE_KEYS.AUTH, serialized);
+    } catch (e) { }
+    return updated;
+  }
+
+  clearSession() {
+    sessionStorage.removeItem(STORAGE_KEYS.AUTH);
+    try {
+      localStorage.removeItem(STORAGE_KEYS.AUTH);
+    } catch (e) { }
+  }
+
+  getAdminProfile() {
+    const session = this.getSession() || {};
+    const settings = this.getSystemSettings();
+    const adminConfig = settings.adminProfile || {};
+
+    const cleanUser = String(session.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const cleanName = String(session.name || '').toLowerCase();
+    const savedCustomAvatar = cleanUser ? localStorage.getItem('custom_admin_avatar_' + cleanUser) : null;
+    const admins = this.getAdmins();
+    const matchedAdmin = admins.find(a => {
+      const u = String(a.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const n = String(a.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      return (cleanUser && (u === cleanUser || n === cleanUser)) ||
+        (cleanName && (n === cleanName || u === cleanName || n.includes(cleanName) || cleanName.includes(n)));
+    }) || null;
+
+    let photo = savedCustomAvatar || session.photo || (matchedAdmin && matchedAdmin.photo) || adminConfig.photo;
+    if (typeof photo !== 'string') photo = (photo && typeof photo.url === 'string') ? photo.url : '';
+    if (!savedCustomAvatar) {
+      if ((cleanUser === 'lunraksa' || cleanUser === 'raksa' || cleanName.includes('raksa') || (!cleanUser && !cleanName)) && (!photo || photo.includes('favicon') || photo.includes('robot') || photo.includes('sovannary') || photo.includes('monyneath') || photo.startsWith('data:image'))) {
+        photo = 'assets/lun_raksa.jpg';
+      }
+      if ((cleanUser === 'bleab' || cleanUser === 'leab' || cleanName.includes('leab') || cleanName.includes('kimleap') || cleanName.includes('meng')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/leab.jpg';
+      }
+      if ((cleanUser === 'reach' || cleanName.includes('reach') || cleanName.includes('sovannareach')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/reach.jpg';
+      }
+      if ((cleanUser === 'bunchhay' || cleanName.includes('bunchhay') || cleanName.includes('tan')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/bunchhay.jpg';
+      }
+      if ((cleanUser === 'romdoul' || cleanName.includes('romdoul') || cleanName.includes('hengkoeng')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/romdoul.jpg';
+      }
+      if ((cleanUser === 'socheata' || cleanName.includes('socheata') || cleanName.includes('vit')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/socheata.jpg';
+      }
+      if ((cleanUser === 'sovanlyseth' || cleanName.includes('sovanlyseth') || cleanName.includes('lyseth') || cleanName.includes('phonn')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/sovanlyseth.jpg';
+      }
+      if ((cleanUser === 'kimhuoy' || cleanUser === 'choukimhuoy' || cleanName.includes('kimhuoy') || cleanName.includes('huoy') || cleanName.includes('chou')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/chou_kimhuoy.jpg';
+      }
+      if ((cleanUser === 'runsokheng' || cleanUser === 'sokheng' || cleanName.includes('sokheng') || cleanName.includes('heng') || cleanName.includes('run')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/run_sokheng.jpg';
+      }
+      if ((cleanUser === 'seanmonyneath' || cleanUser === 'monyneath' || cleanName.includes('monyneath') || cleanName.includes('sean') || cleanName.includes('neath')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/sean_monyneath.jpg';
+      }
+      if ((cleanUser === 'sronsovannary' || cleanUser === 'sovannary' || cleanName.includes('sovannary') || cleanName.includes('sron') || cleanName.includes('nary')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/sron_sovannary.jpg';
+      }
+      if ((cleanUser === 'uongvoleak' || cleanUser === 'voleak' || cleanName.includes('voleak') || cleanName.includes('uong')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/uong_voleak.jpg';
+      }
+    }
+
+    const rawName = session.name || (matchedAdmin && matchedAdmin.name) || adminConfig.name || 'LUN RAKSA';
+    const mappedName = KNOWN_ADMIN_NAMES[session.username] || (rawName ? rawName.toUpperCase() : 'LUN RAKSA');
+
+    if (cleanUser === 'lunraksa' || cleanUser === 'raksa' || cleanName.includes('raksa') || mappedName === 'LUN RAKSA') {
+      if (!photo || photo.includes('favicon') || photo.includes('robot') || photo.includes('sovannary') || photo.includes('monyneath') || photo.startsWith('data:image')) {
+        photo = 'assets/lun_raksa.jpg';
+      }
+    }
+
+    return {
+      name: mappedName,
+      role: session.role || (matchedAdmin && matchedAdmin.role) || adminConfig.role || 'Head Administrator',
+      photo: photo || (matchedAdmin && matchedAdmin.photo) || 'assets/lun_raksa.jpg',
+      email: session.email || (matchedAdmin && matchedAdmin.email) || adminConfig.email || 'raksa.lun@robotics.edu',
+      phone: session.phone || (matchedAdmin && matchedAdmin.phone) || adminConfig.phone || '+855 12 888 999',
+      bio: session.bio || (matchedAdmin && matchedAdmin.bio) || adminConfig.bio || 'Robotics & AI Department Head',
+      password: session.password || (matchedAdmin && matchedAdmin.password) || adminConfig.password || 'admin123',
+      pin: session.pin || (matchedAdmin && matchedAdmin.pin) || adminConfig.pin || '1234',
+      isAdmin: session.isAdmin !== undefined ? session.isAdmin : true
+    };
+  }
+
+  saveAdminProfile(profileData) {
+    const session = this.getSession() || {};
+    const cleanUser = String(session.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const cleanName = String(profileData.name || session.name || '').toLowerCase();
+    const savedCustomAvatar = cleanUser ? localStorage.getItem('custom_admin_avatar_' + cleanUser) : null;
+
+    let defaultPhoto = 'assets/lun_raksa.jpg';
+    if (cleanUser === 'uongvoleak' || cleanUser === 'voleak' || cleanName.includes('voleak') || cleanName.includes('uong')) {
+      defaultPhoto = 'assets/uong_voleak.jpg';
+    } else if (cleanUser === 'sronsovannary' || cleanUser === 'sovannary' || cleanName.includes('sovannary') || cleanName.includes('sron') || cleanName.includes('nary')) {
+      defaultPhoto = 'assets/sron_sovannary.jpg';
+    } else if (cleanUser === 'seanmonyneath' || cleanUser === 'monyneath' || cleanName.includes('monyneath') || cleanName.includes('sean') || cleanName.includes('neath')) {
+      defaultPhoto = 'assets/sean_monyneath.jpg';
+    } else if (cleanUser === 'runsokheng' || cleanUser === 'sokheng' || cleanName.includes('sokheng') || cleanName.includes('run')) {
+      defaultPhoto = 'assets/run_sokheng.jpg';
+    } else if (cleanUser === 'kimhuoy' || cleanUser === 'choukimhuoy' || cleanName.includes('kimhuoy') || cleanName.includes('chou')) {
+      defaultPhoto = 'assets/chou_kimhuoy.jpg';
+    } else if (cleanUser === 'sovanlyseth' || cleanName.includes('sovanlyseth')) {
+      defaultPhoto = 'assets/sovanlyseth.jpg';
+    } else if (cleanUser === 'socheata' || cleanName.includes('socheata')) {
+      defaultPhoto = 'assets/socheata.jpg';
+    } else if (cleanUser === 'romdoul' || cleanName.includes('romdoul')) {
+      defaultPhoto = 'assets/romdoul.jpg';
+    } else if (cleanUser === 'bunchhay' || cleanName.includes('bunchhay')) {
+      defaultPhoto = 'assets/bunchhay.jpg';
+    } else if (cleanUser === 'reach' || cleanName.includes('reach')) {
+      defaultPhoto = 'assets/reach.jpg';
+    } else if (cleanUser === 'leab' || cleanUser === 'bleab' || cleanName.includes('leab')) {
+      defaultPhoto = 'assets/leab.jpg';
+    }
+
+    let finalPhoto = profileData.photo || savedCustomAvatar || session.photo || defaultPhoto;
+    if (cleanUser === 'lunraksa' || cleanUser === 'raksa' || cleanName.includes('raksa')) {
+      if (!finalPhoto || finalPhoto.includes('favicon') || finalPhoto.includes('robot') || finalPhoto.includes('sovannary') || finalPhoto.includes('monyneath') || finalPhoto.startsWith('data:image')) {
+        finalPhoto = 'assets/lun_raksa.jpg';
+      }
+    }
+    if (finalPhoto && !finalPhoto.includes('favicon') && !finalPhoto.includes('robot') && cleanUser) {
+      try {
+        localStorage.setItem('custom_admin_avatar_' + cleanUser, finalPhoto);
+      } catch (e) { }
+    }
+
+    const updatedSession = {
+      ...session,
+      name: String(profileData.name || session.name || 'LUN RAKSA').toUpperCase(),
+      role: profileData.role || session.role || 'Head Administrator',
+      photo: finalPhoto,
+      email: profileData.email || session.email,
+      phone: profileData.phone || session.phone,
+      bio: profileData.bio || session.bio,
+      password: profileData.password || session.password,
+      pin: profileData.pin || session.pin,
+      isAdmin: profileData.isAdmin !== undefined ? profileData.isAdmin : true
+    };
+
+    sessionStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(updatedSession));
+
+    let settings = this.getSystemSettings();
+    settings.adminProfile = { ...profileData, photo: finalPhoto };
+    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+
+    // Also update this admin in the persistent administrators directory
+    if (cleanUser) {
+      const adminObj = this.findAdmin(cleanUser) || updatedSession;
+      this.saveAdmin({
+        ...adminObj,
+        username: cleanUser,
+        name: updatedSession.name,
+        role: updatedSession.role,
+        photo: finalPhoto,
+        email: updatedSession.email,
+        phone: updatedSession.phone,
+        bio: updatedSession.bio,
+        password: updatedSession.password,
+        pin: updatedSession.pin,
+        isAdmin: true
+      });
+    }
+
+    return updatedSession;
+  }
+
+  getSystemSettings() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS)) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  getSystemPreferences() {
+    const settings = this.getSystemSettings();
+    const defaults = {
+      theme: 'default',
+      soundEnabled: true,
+      autoReport: true,
+      weekendOnlyCheckin: true,
+      enforceCheckinHours: true,
+      checkinStartTime: '08:30',
+      checkinEndTime: '17:00',
+      lateThresholdMin: 15,
+      defaultBranch: 'auto',
+      schoolName: 'AAA Robotics Attendance',
+      brandShortName: 'AAA RBT',
+      studentIdPrefix: 'STU-',
+      idleLogoutMinutes: 0,
+      telegramNotifyCheckin: true,
+      telegramNotifyLate: true,
+      telegramNotifyAutoReport: true
+    };
+    return { ...defaults, ...(settings.preferences || {}) };
+  }
+
+  saveSystemPreferences(prefs) {
+    let settings = this.getSystemSettings();
+    settings.preferences = { ...this.getSystemPreferences(), ...prefs };
+    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+    return settings.preferences;
+  }
+
+  parseTimeToMinutes(hhmm, fallbackMin) {
+    const m = String(hhmm || '').match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return fallbackMin;
+    const h = Math.min(23, Math.max(0, parseInt(m[1], 10)));
+    const min = Math.min(59, Math.max(0, parseInt(m[2], 10)));
+    return h * 60 + min;
+  }
+
+  formatTime12h(hhmm) {
+    const m = String(hhmm || '').match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return hhmm || '';
+    let h = parseInt(m[1], 10);
+    const min = m[2];
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return `${h}:${min} ${ampm}`;
+  }
+
+  // Administrators Directory Management
+  getAdmins() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMINS));
+      const map = new Map();
+      DEFAULT_ADMINS.forEach(a => {
+        const cleanU = String(a.username).toLowerCase().replace(/[^a-z0-9]/g, '');
+        const customPhoto = cleanU ? localStorage.getItem('custom_admin_avatar_' + cleanU) : null;
+        map.set(a.username, { ...a, photo: customPhoto || a.photo });
+      });
+      if (Array.isArray(stored) && stored.length > 0) {
+        stored.forEach(a => {
+          if (a && a.username) {
+            const defaultEntry = map.get(a.username) || {};
+            const cleanU = String(a.username).toLowerCase().replace(/[^a-z0-9]/g, '');
+            const customPhoto = cleanU ? localStorage.getItem('custom_admin_avatar_' + cleanU) : null;
+            let photo = customPhoto || a.photo;
+            if ((!photo || photo.includes('favicon') || photo.includes('robot')) && defaultEntry.photo) {
+              photo = defaultEntry.photo;
+            }
+            const mappedName = KNOWN_ADMIN_NAMES[a.username] || (a.name ? a.name.toUpperCase() : (defaultEntry.name || 'ADMINISTRATOR'));
+            map.set(a.username, { ...defaultEntry, ...a, name: mappedName, photo: photo || defaultEntry.photo || 'assets/favicon.svg' });
+          }
+        });
+      }
+      return Array.from(map.values()).map(a => {
+        const cleanU = String(a.username).toLowerCase().replace(/[^a-z0-9]/g, '');
+        const customPhoto = cleanU ? localStorage.getItem('custom_admin_avatar_' + cleanU) : null;
+        return {
+          ...a,
+          name: KNOWN_ADMIN_NAMES[a.username] || (a.name ? a.name.toUpperCase() : 'ADMINISTRATOR'),
+          photo: customPhoto || a.photo || 'assets/favicon.svg'
+        };
+      });
+    } catch (e) {
+      return [...DEFAULT_ADMINS];
+    }
+  }
+
+  // Teachers & Evaluators Directory (all Academy Administrators are Teachers)
+  getTeachers() {
+    try {
+      const admins = this.getAdmins();
+      const adminNames = admins.map(a => a.name).filter(Boolean);
+      const defaultNames = DEFAULT_ADMINS.map(a => a.name).filter(Boolean);
+      const uniqueNames = Array.from(new Set([...adminNames, ...defaultNames]));
+      return uniqueNames.sort((a, b) => a.localeCompare(b));
+    } catch (e) {
+      const fallback = DEFAULT_ADMINS.map(a => a.name).filter(Boolean);
+      return Array.from(new Set(fallback)).sort((a, b) => a.localeCompare(b));
+    }
+  }
+
+  findAdmin(query) {
+    if (!query) return null;
+    const clean = String(query).toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!clean || clean.length < 2) return null;
+    const admins = this.getAdmins();
+    const settings = this.getSystemSettings();
+    const profile = settings.adminProfile || null;
+
+    // 1. Check exact username, full name, or email match
+    for (const a of admins) {
+      const u = String(a.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const n = String(a.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const em = String(a.email || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (u === clean || n === clean || (em && (em === clean || clean.includes(em)))) {
+        const customPhoto = u ? localStorage.getItem('custom_admin_avatar_' + u) : null;
+        if (profile && profile.name && (profile.name.toLowerCase().replace(/[^a-z0-9]/g, '') === n || profile.username === u)) {
+          return { ...a, photo: customPhoto || a.photo, password: profile.password || a.password || 'admin123', pin: profile.pin || a.pin || '1234' };
+        }
+        return { ...a, photo: customPhoto || a.photo, password: a.password || 'admin123', pin: a.pin || '1234' };
+      }
+    }
+
+    // 2. Specific aliases for the core recognized administrators
+    let found = null;
+    if (clean === 'admin' || clean === 'administrator' || clean === 'manager' || clean === 'root') {
+      found = admins.find(a => a.username === 'kimhuoy' || a.username === 'choukimhuoy') || admins[0];
+    } else if (clean.includes('phynit') || clean.includes('sokchanthy') || clean.includes('chanthy')) {
+      found = admins.find(a => a.username === 'nysokchanthyphynit');
+    } else if (clean.includes('navorn') || clean.includes('seang')) {
+      found = admins.find(a => a.username === 'seangnavorn');
+    } else if (clean.includes('raksa') || clean === 'lun' || clean === 'lunraksa') {
+      found = admins.find(a => a.username === 'lunraksa');
+    } else if (clean.includes('pheaktra') || clean === 'rom' || clean === 'rompheaktra') {
+      found = admins.find(a => a.username === 'rompheaktra');
+    } else if (clean.includes('bleab') || clean.includes('leab') || clean.includes('meng') || clean.includes('kimleap') || clean === 'mengkimleap') {
+      found = admins.find(a => a.username === 'bleab' || a.username === 'leab');
+    } else if (clean.includes('reach') || clean.includes('sovannareach') || clean === 'seng' || clean.includes('sengsovannareach')) {
+      found = admins.find(a => a.username === 'reach');
+    } else if (clean.includes('bunchhay') || clean === 'chhay' || clean.includes('chhay') || clean.includes('tanbunchhay') || clean === 'tan') {
+      found = admins.find(a => a.username === 'bunchhay');
+    } else if (clean.includes('romdoul') || clean.includes('hengkoeng') || clean.includes('koeng') || clean.includes('hengkoengromdoul')) {
+      found = admins.find(a => a.username === 'romdoul');
+    } else if (clean.includes('socheata') || clean.includes('cheata') || clean === 'vit' || clean.includes('vitsocheata')) {
+      found = admins.find(a => a.username === 'socheata');
+    } else if (clean.includes('sovanlyseth') || clean.includes('lyseth') || clean.includes('seth') || clean.includes('phonn') || clean.includes('phonnsovanlyseth')) {
+      found = admins.find(a => a.username === 'sovanlyseth');
+    } else if (clean.includes('kimhuoy') || clean.includes('huoy') || clean.includes('chou') || clean.includes('choukimhuoy')) {
+      found = admins.find(a => a.username === 'kimhuoy' || a.username === 'choukimhuoy');
+    } else if (clean.includes('runsokheng') || clean.includes('sokheng') || clean.includes('heng') || clean === 'run') {
+      found = admins.find(a => a.username === 'runsokheng' || a.username === 'sokheng');
+    } else if (clean.includes('seanmonyneath') || clean.includes('monyneath') || clean.includes('neath') || clean === 'sean') {
+      found = admins.find(a => a.username === 'seanmonyneath' || a.username === 'monyneath');
+    } else if (clean.includes('sronsovannary') || clean.includes('sovannary') || clean.includes('sron') || clean === 'nary') {
+      found = admins.find(a => a.username === 'sronsovannary' || a.username === 'sovannary');
+    } else if (clean.includes('uongvoleak') || clean.includes('voleak') || clean.includes('uong')) {
+      found = admins.find(a => a.username === 'uongvoleak');
+    }
+
+    if (found) {
+      const n = String(found.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const u = String(found.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const customPhoto = u ? localStorage.getItem('custom_admin_avatar_' + u) : null;
+      if (profile && profile.name && (profile.name.toLowerCase().replace(/[^a-z0-9]/g, '') === n || profile.username === u)) {
+        return { ...found, photo: customPhoto || found.photo, password: profile.password || found.password || 'admin123', pin: profile.pin || found.pin || '1234' };
+      }
+      return { ...found, photo: customPhoto || found.photo, password: found.password || 'admin123', pin: found.pin || '1234' };
+    }
+
+    return null;
+  }
+
+  saveAdmin(adminData) {
+    if (!adminData) return null;
+    const cleanUsername = String(adminData.username || adminData.name).toLowerCase().replace(/[^a-z0-9]/g, '');
+    const formatted = {
+      username: cleanUsername,
+      name: String(adminData.name || 'Administrator').toUpperCase(),
+      role: adminData.role || 'Administrator',
+      photo: adminData.photo || 'assets/favicon.svg',
+      email: adminData.email || '',
+      phone: adminData.phone || '',
+      bio: adminData.bio || '',
+      password: adminData.password || 'admin123',
+      pin: adminData.pin || '1234',
+      isAdmin: adminData.isAdmin !== false,
+      createdAt: adminData.createdAt || new Date().toISOString()
+    };
+
+    const admins = this.getAdmins();
+    const idx = admins.findIndex(a => a.username === cleanUsername);
+    if (idx >= 0) {
+      admins[idx] = { ...admins[idx], ...formatted };
+    } else {
+      admins.push(formatted);
+    }
+    localStorage.setItem(STORAGE_KEYS.ADMINS, JSON.stringify(admins));
+
+    if (window.firebaseClient) {
+      window.firebaseClient.saveAdminAccount(formatted);
+    }
+    return formatted;
+  }
+
+  getAdminLogs() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMIN_LOGS)) || [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  saveAdminLogs(logs) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.ADMIN_LOGS, JSON.stringify(logs));
+    } catch (e) { }
+  }
+
+  // Branch Directory Management
+  getBranches() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.BRANCHES));
+      if (Array.isArray(stored) && stored.length > 0) {
+        const merged = Array.from(new Set([...DEFAULT_BRANCHES, ...stored]));
+        return merged;
+      }
+      return [...DEFAULT_BRANCHES];
+    } catch (e) {
+      return [...DEFAULT_BRANCHES];
+    }
+  }
+
+  addBranch(newBranch) {
+    if (!newBranch) return null;
+    const clean = String(newBranch).trim();
+    if (!clean || clean === '__new__' || clean === 'auto' || clean === 'all') return null;
+    const current = this.getBranches();
+    if (!current.some(b => b.toLowerCase() === clean.toLowerCase())) {
+      current.push(clean);
+      localStorage.setItem(STORAGE_KEYS.BRANCHES, JSON.stringify(current));
+      if (window.firebaseClient && typeof window.firebaseClient.saveBranches === 'function') {
+        window.firebaseClient.saveBranches(current);
+      } else if (window.firebaseClient && window.firebaseClient.db) {
+        try {
+          window.firebaseClient.db.ref('branches').set(current);
+        } catch (e) { }
+      }
+    }
+    return clean;
+  }
+
+  initStorage() {
+    try {
+      // One-time complete roster purge to delete all previous/seed students as requested
+      if (!localStorage.getItem('face_attendance_roster_purged_v4')) {
+        localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify([]));
+        localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify([]));
+        localStorage.setItem(STORAGE_KEYS.TRASH, JSON.stringify([]));
+        localStorage.removeItem('face_attendance_11week');
+        localStorage.setItem('face_attendance_roster_purged_v4', 'true');
+        if (window.firebaseClient && window.firebaseClient.db) {
+          try {
+            window.firebaseClient.db.ref('students').remove();
+            window.firebaseClient.db.ref('attendance_logs').remove();
+            window.firebaseClient.db.ref('matrix_overrides').remove();
+          } catch (e) { }
+        }
+      }
+
+      let storedStudents = JSON.parse(localStorage.getItem(STORAGE_KEYS.STUDENTS));
+      if (!storedStudents || !Array.isArray(storedStudents)) {
+        localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify([]));
+      }
+
+      let storedLogs = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOGS));
+      if (!storedLogs || !Array.isArray(storedLogs)) {
+        localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify([]));
+      }
+
+      // Ensure administrators retain their real photos and updated uppercase names
+      try {
+        if (!localStorage.getItem('face_attendance_admin_names_v2')) {
+          localStorage.setItem('face_attendance_admin_names_v2', 'true');
+        }
+
+        const activeSession = JSON.parse(sessionStorage.getItem(STORAGE_KEYS.AUTH));
+        if (activeSession) {
+          const u = String(activeSession.username || '').toLowerCase();
+          if (KNOWN_ADMIN_NAMES[u]) {
+            activeSession.name = KNOWN_ADMIN_NAMES[u];
+          } else if (activeSession.name) {
+            activeSession.name = activeSession.name.toUpperCase();
+          }
+
+          if (u === 'bleab' || u === 'leab' || (activeSession.name && (activeSession.name.toLowerCase().includes('leab') || activeSession.name.toLowerCase().includes('kimleap') || activeSession.name.toLowerCase().includes('meng')))) {
+            if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot')) {
+              activeSession.photo = 'assets/leab.jpg';
+            }
+          }
+          if (u === 'reach' || (activeSession.name && (activeSession.name.toLowerCase().includes('reach') || activeSession.name.toLowerCase().includes('sovannareach')))) {
+            if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot')) {
+              activeSession.photo = 'assets/reach.jpg';
+            }
+          }
+          if (u === 'bunchhay' || (activeSession.name && (activeSession.name.toLowerCase().includes('bunchhay') || activeSession.name.toLowerCase().includes('tan')))) {
+            if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot')) {
+              activeSession.photo = 'assets/bunchhay.jpg';
+            }
+          }
+          if (u === 'romdoul' || (activeSession.name && (activeSession.name.toLowerCase().includes('romdoul') || activeSession.name.toLowerCase().includes('hengkoeng')))) {
+            if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot')) {
+              activeSession.photo = 'assets/romdoul.jpg';
+            }
+          }
+          if (u === 'socheata' || (activeSession.name && (activeSession.name.toLowerCase().includes('socheata') || activeSession.name.toLowerCase().includes('vit')))) {
+            if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot')) {
+              activeSession.photo = 'assets/socheata.jpg';
+            }
+          }
+          if (u === 'lunraksa' || u === 'raksa' || (activeSession.name && (activeSession.name.toLowerCase().includes('raksa') || activeSession.name.toLowerCase().includes('lun')))) {
+            if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot') || activeSession.photo.includes('sovannary') || activeSession.photo.includes('monyneath') || activeSession.photo.startsWith('data:image')) {
+              activeSession.photo = 'assets/lun_raksa.jpg';
+            }
+          }
+          if (u === 'sovanlyseth' || (activeSession.name && (activeSession.name.toLowerCase().includes('sovanlyseth') || activeSession.name.toLowerCase().includes('lyseth') || activeSession.name.toLowerCase().includes('phonn')))) {
+            if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot')) {
+              activeSession.photo = 'assets/sovanlyseth.jpg';
+            }
+          }
+          if (u === 'kimhuoy' || u === 'choukimhuoy' || (activeSession.name && (activeSession.name.toLowerCase().includes('kimhuoy') || activeSession.name.toLowerCase().includes('huoy') || activeSession.name.toLowerCase().includes('chou')))) {
+            if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot')) {
+              activeSession.photo = 'assets/chou_kimhuoy.jpg';
+            }
+          }
+          if (u === 'runsokheng' || u === 'sokheng' || (activeSession.name && (activeSession.name.toLowerCase().includes('sokheng') || activeSession.name.toLowerCase().includes('run')))) {
+            if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot')) {
+              activeSession.photo = 'assets/run_sokheng.jpg';
+            }
+          }
+          if (u === 'seanmonyneath' || u === 'monyneath' || (activeSession.name && (activeSession.name.toLowerCase().includes('monyneath') || activeSession.name.toLowerCase().includes('sean')))) {
+            if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot')) {
+              activeSession.photo = 'assets/sean_monyneath.jpg';
+            }
+          }
+          if (u === 'sronsovannary' || u === 'sovannary' || (activeSession.name && (activeSession.name.toLowerCase().includes('sovannary') || activeSession.name.toLowerCase().includes('sron') || activeSession.name.toLowerCase().includes('nary')))) {
+            if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot')) {
+              activeSession.photo = 'assets/sron_sovannary.jpg';
+            }
+          }
+          if (u === 'uongvoleak' || u === 'voleak' || (activeSession.name && (activeSession.name.toLowerCase().includes('voleak') || activeSession.name.toLowerCase().includes('uong')))) {
+            if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot')) {
+              activeSession.photo = 'assets/uong_voleak.jpg';
+            }
+          }
+          sessionStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(activeSession));
+          try {
+            localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(activeSession));
+          } catch (e) { }
+        }
+
+        let storedAdmins = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMINS));
+        if (Array.isArray(storedAdmins)) {
+          let updated = false;
+          storedAdmins = storedAdmins.map(a => {
+            if (!a) return a;
+            const u = String(a.username || '').toLowerCase();
+            const expectedName = KNOWN_ADMIN_NAMES[u] || (a.name ? a.name.toUpperCase() : 'ADMINISTRATOR');
+            if (a.name !== expectedName) {
+              a.name = expectedName;
+              updated = true;
+            }
+            if (u === 'lunraksa' || u === 'raksa' || (a.name && (a.name.toLowerCase().includes('raksa') || a.name.toLowerCase().includes('lun')))) {
+              if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot') || a.photo.includes('sovannary') || a.photo.includes('monyneath') || a.photo.startsWith('data:image')) {
+                updated = true;
+                return { ...a, photo: 'assets/lun_raksa.jpg' };
+              }
+            }
+            if (u === 'bleab' || u === 'leab' || (a.name && (a.name.toLowerCase().includes('leab') || a.name.toLowerCase().includes('kimleap') || a.name.toLowerCase().includes('meng')))) {
+              if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot')) {
+                updated = true;
+                return { ...a, photo: 'assets/leab.jpg' };
+              }
+            }
+            if (u === 'reach' || (a.name && (a.name.toLowerCase().includes('reach') || a.name.toLowerCase().includes('sovannareach')))) {
+              if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot')) {
+                updated = true;
+                return { ...a, photo: 'assets/reach.jpg' };
+              }
+            }
+            if (u === 'bunchhay' || (a.name && (a.name.toLowerCase().includes('bunchhay') || a.name.toLowerCase().includes('tan')))) {
+              if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot')) {
+                updated = true;
+                return { ...a, photo: 'assets/bunchhay.jpg' };
+              }
+            }
+            if (u === 'romdoul' || (a.name && (a.name.toLowerCase().includes('romdoul') || a.name.toLowerCase().includes('hengkoeng')))) {
+              if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot')) {
+                updated = true;
+                return { ...a, photo: 'assets/romdoul.jpg' };
+              }
+            }
+            if (u === 'socheata' || (a.name && (a.name.toLowerCase().includes('socheata') || a.name.toLowerCase().includes('vit')))) {
+              if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot')) {
+                updated = true;
+                return { ...a, photo: 'assets/socheata.jpg' };
+              }
+            }
+            if (u === 'sovanlyseth' || (a.name && (a.name.toLowerCase().includes('sovanlyseth') || a.name.toLowerCase().includes('lyseth') || a.name.toLowerCase().includes('phonn')))) {
+              if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot')) {
+                updated = true;
+                return { ...a, photo: 'assets/sovanlyseth.jpg' };
+              }
+            }
+            if (u === 'kimhuoy' || u === 'choukimhuoy' || (a.name && (a.name.toLowerCase().includes('kimhuoy') || a.name.toLowerCase().includes('huoy') || a.name.toLowerCase().includes('chou')))) {
+              if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot')) {
+                updated = true;
+                return { ...a, photo: 'assets/chou_kimhuoy.jpg' };
+              }
+            }
+            if (u === 'runsokheng' || u === 'sokheng' || (a.name && (a.name.toLowerCase().includes('sokheng') || a.name.toLowerCase().includes('run')))) {
+              if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot')) {
+                updated = true;
+                return { ...a, photo: 'assets/run_sokheng.jpg' };
+              }
+            }
+            if (u === 'seanmonyneath' || u === 'monyneath' || (a.name && (a.name.toLowerCase().includes('monyneath') || a.name.toLowerCase().includes('sean')))) {
+              if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot')) {
+                updated = true;
+                return { ...a, photo: 'assets/sean_monyneath.jpg' };
+              }
+            }
+            if (u === 'sronsovannary' || u === 'sovannary' || (a.name && (a.name.toLowerCase().includes('sovannary') || a.name.toLowerCase().includes('sron') || a.name.toLowerCase().includes('nary')))) {
+              if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot')) {
+                updated = true;
+                return { ...a, photo: 'assets/sron_sovannary.jpg' };
+              }
+            }
+            if (u === 'uongvoleak' || u === 'voleak' || (a.name && (a.name.toLowerCase().includes('voleak') || a.name.toLowerCase().includes('uong')))) {
+              if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot')) {
+                updated = true;
+                return { ...a, photo: 'assets/uong_voleak.jpg' };
+              }
+            }
+            return a;
+          });
+          if (updated) {
+            localStorage.setItem(STORAGE_KEYS.ADMINS, JSON.stringify(storedAdmins));
+          }
+        }
+      } catch (e) { }
+    } catch (e) {
+      console.warn('Storage init notice:', e);
+    }
+
+    this.syncFromPostgres();
+    this.setupFirebaseSync();
+  }
+
+  // Clear all students and logs from system
+  clearAllStudents() {
+    localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify([]));
+    localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify([]));
+    localStorage.setItem(STORAGE_KEYS.TRASH, JSON.stringify([]));
+    localStorage.removeItem('face_attendance_11week');
+    if (window.firebaseClient && window.firebaseClient.db) {
+      try {
+        window.firebaseClient.db.ref('students').remove();
+        window.firebaseClient.db.ref('attendance_logs').remove();
+        window.firebaseClient.db.ref('matrix_overrides').remove();
+      } catch (e) { }
+    }
+    if (window.app) {
+      if (typeof window.app.renderStudentTable === 'function') window.app.renderStudentTable();
+      if (typeof window.app.renderQuickStudentTiles === 'function') window.app.renderQuickStudentTiles();
+      if (typeof window.app.renderStats === 'function') window.app.renderStats();
+      if (typeof window.app.render11WeekMatrix === 'function') window.app.render11WeekMatrix();
+      if (typeof window.app.renderAttendanceTable === 'function') window.app.renderAttendanceTable();
+    }
+  }
+
+  // Setup real-time Firebase two-way synchronization
+  setupFirebaseSync() {
+    if (!window.firebaseClient) return;
+
+    setTimeout(() => {
+      if (!window.firebaseClient) return;
+
+      // 1. Realtime Students Sync from other devices/tabs
+      window.firebaseClient.onStudentsChange(remoteStudents => {
+        if (Array.isArray(remoteStudents)) {
+          remoteStudents.sort((a, b) => {
+            const numA = parseInt(String(a.id).replace(/\D/g, ''), 10) || 0;
+            const numB = parseInt(String(b.id).replace(/\D/g, ''), 10) || 0;
+            return numA - numB;
+          });
+          localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(remoteStudents));
+          if (window.app && typeof window.app.onRealtimeSync === 'function') {
+            window.app.onRealtimeSync('students');
+          }
+        }
+      });
+
+      // 2. Realtime Attendance Logs Sync
+      window.firebaseClient.onLogsChange(remoteLogs => {
+        if (Array.isArray(remoteLogs)) {
+          remoteLogs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+          localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(remoteLogs));
+          if (window.app && typeof window.app.onRealtimeSync === 'function') {
+            window.app.onRealtimeSync('logs');
+          }
+        }
+      });
+
+      // 3. Realtime Matrix Overrides Sync
+      window.firebaseClient.onMatrixChange(overrides => {
+        if (overrides && typeof overrides === 'object') {
+          const storedMatrix = JSON.parse(localStorage.getItem('face_attendance_11week')) || {};
+          let hasUpdates = false;
+          Object.values(overrides).forEach(item => {
+            if (item && item.studentId && item.date && item.status) {
+              if (!storedMatrix[item.studentId]) storedMatrix[item.studentId] = {};
+              if (storedMatrix[item.studentId][item.date] !== item.status) {
+                storedMatrix[item.studentId][item.date] = item.status;
+                hasUpdates = true;
+              }
+            }
+          });
+          if (hasUpdates) {
+            localStorage.setItem('face_attendance_11week', JSON.stringify(storedMatrix));
+            if (window.app && typeof window.app.onRealtimeSync === 'function') {
+              window.app.onRealtimeSync('matrix');
+            }
+          }
+        }
+      });
+
+      // 4. Realtime Admin Profile Preferences Sync
+      window.firebaseClient.onProfileChange(profile => {
+        if (profile) {
+          localStorage.setItem('admin_profile_preferences', JSON.stringify(profile));
+          if (window.app && typeof window.app.loadAdminProfile === 'function') {
+            window.app.loadAdminProfile();
+          }
+        }
+      });
+
+      // 5. Realtime Admin Logs Sync
+      window.firebaseClient.onAdminLogsChange(adminLogs => {
+        if (Array.isArray(adminLogs)) {
+          localStorage.setItem(STORAGE_KEYS.ADMIN_LOGS, JSON.stringify(adminLogs));
+          if (window.app && typeof window.app.onRealtimeSync === 'function') {
+            window.app.onRealtimeSync('adminLogs', adminLogs);
+          }
+        }
+      });
+
+      // 6. Realtime Active Admin Session Sync
+      window.firebaseClient.onActiveAdminChange(activeAdmin => {
+        if (window.app && typeof window.app.onRealtimeSync === 'function') {
+          window.app.onRealtimeSync('activeAdmin', activeAdmin);
+        }
+      });
+
+      // 7. Realtime Registered Admins Directory Sync
+      window.firebaseClient.onAdminsChange(remoteAdmins => {
+        if (Array.isArray(remoteAdmins) && remoteAdmins.length > 0) {
+          const map = new Map();
+          DEFAULT_ADMINS.forEach(a => map.set(a.username, { ...a }));
+          remoteAdmins.forEach(a => {
+            if (a && a.username) {
+              if (a.username === 'lunraksa' || a.username === 'raksa' || (a.name && (a.name.toLowerCase().includes('raksa') || a.name.toLowerCase().includes('lun')))) {
+                if (!photo || photo.includes('favicon') || photo.includes('robot') || photo.includes('sovannary') || photo.includes('monyneath') || photo.startsWith('data:image')) {
+                  photo = 'assets/lun_raksa.jpg';
+                }
+              } else if ((a.username === 'leab' || a.username === 'bleab' || (a.name && (a.name.toLowerCase().includes('leab') || a.name.toLowerCase().includes('kimleap') || a.name.toLowerCase().includes('meng')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+                photo = 'assets/leab.jpg';
+              } else if ((a.username === 'reach' || (a.name && (a.name.toLowerCase().includes('reach') || a.name.toLowerCase().includes('sovannareach')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+                photo = 'assets/reach.jpg';
+              } else if ((a.username === 'bunchhay' || (a.name && (a.name.toLowerCase().includes('bunchhay') || a.name.toLowerCase().includes('tan')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+                photo = 'assets/bunchhay.jpg';
+              } else if ((a.username === 'romdoul' || (a.name && (a.name.toLowerCase().includes('romdoul') || a.name.toLowerCase().includes('hengkoeng')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+                photo = 'assets/romdoul.jpg';
+              } else if ((a.username === 'socheata' || (a.name && (a.name.toLowerCase().includes('socheata') || a.name.toLowerCase().includes('vit')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+                photo = 'assets/socheata.jpg';
+              } else if ((a.username === 'sovanlyseth' || (a.name && (a.name.toLowerCase().includes('sovanlyseth') || a.name.toLowerCase().includes('lyseth') || a.name.toLowerCase().includes('phonn')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+                photo = 'assets/sovanlyseth.jpg';
+              } else if ((a.username === 'kimhuoy' || a.username === 'choukimhuoy' || (a.name && (a.name.toLowerCase().includes('kimhuoy') || a.name.toLowerCase().includes('huoy') || a.name.toLowerCase().includes('chou')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+                photo = 'assets/chou_kimhuoy.jpg';
+              } else if ((a.username === 'runsokheng' || a.username === 'sokheng' || (a.name && (a.name.toLowerCase().includes('sokheng') || a.name.toLowerCase().includes('run')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+                photo = 'assets/run_sokheng.jpg';
+              } else if ((a.username === 'seanmonyneath' || a.username === 'monyneath' || (a.name && (a.name.toLowerCase().includes('monyneath') || a.name.toLowerCase().includes('sean')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+                photo = 'assets/sean_monyneath.jpg';
+              } else if ((a.username === 'sronsovannary' || a.username === 'sovannary' || (a.name && (a.name.toLowerCase().includes('sovannary') || a.name.toLowerCase().includes('sron') || a.name.toLowerCase().includes('nary')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+                photo = 'assets/sron_sovannary.jpg';
+              } else if ((a.username === 'uongvoleak' || a.username === 'voleak' || (a.name && (a.name.toLowerCase().includes('voleak') || a.name.toLowerCase().includes('uong')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+                photo = 'assets/uong_voleak.jpg';
+              } else if ((!photo || photo.includes('favicon') || photo.includes('robot')) && defaultEntry.photo) {
+                photo = defaultEntry.photo;
+              }
+              const mappedName = KNOWN_ADMIN_NAMES[a.username] || (a.name ? a.name.toUpperCase() : (defaultEntry.name || 'ADMINISTRATOR'));
+              map.set(a.username, { ...defaultEntry, ...a, name: mappedName, photo: photo || defaultEntry.photo || 'assets/favicon.svg' });
+            }
+          });
+          const merged = Array.from(map.values()).map(a => ({
+            ...a,
+            name: KNOWN_ADMIN_NAMES[a.username] || (a.name ? a.name.toUpperCase() : 'ADMINISTRATOR')
+          }));
+          localStorage.setItem(STORAGE_KEYS.ADMINS, JSON.stringify(merged));
+          if (window.app && typeof window.app.onRealtimeSync === 'function') {
+            window.app.onRealtimeSync('admins', merged);
+          }
+        }
+      });
+
+      // 8. Realtime Courses & Curriculum Multi-Device Sync
+      if (typeof window.firebaseClient.onCoursesChange === 'function') {
+        window.firebaseClient.onCoursesChange(remoteCourses => {
+          if (remoteCourses && Array.isArray(remoteCourses.levels) && remoteCourses.levels.length > 0) {
+            console.log(`[Storage] Remote courses received from cloud: ${remoteCourses.levels.length} levels.`);
+            localStorage.setItem(STORAGE_KEYS.COURSES, JSON.stringify(remoteCourses));
+            if (window.app && typeof window.app.onRealtimeSync === 'function') {
+              window.app.onRealtimeSync('courses', remoteCourses);
+            }
+          }
+        });
+      }
+    }, 300);
+  }
+
+  // Sync latest records from PostgreSQL database into application memory
+  syncFromPostgres() {
+    try {
+      if (window.pgClient && window.pgClient.isConnected) {
+        window.pgClient.fetchStudents().then(pgStudents => {
+          if (pgStudents && Array.isArray(pgStudents) && pgStudents.length > 0) {
+            localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(pgStudents));
+          }
+        }).catch(err => { });
+
+        window.pgClient.fetchLogs().then(pgLogs => {
+          if (pgLogs && Array.isArray(pgLogs) && pgLogs.length > 0) {
+            localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(pgLogs));
+          }
+        }).catch(err => { });
+      }
+    } catch (e) {
+      console.warn('[PostgreSQL Sync Notice]', e);
+    }
+  }
+
+  // Normalize default student avatar (replace empty or legacy Unsplash stock photos with Robot avatar)
+  normalizeStudentPhoto(photo) {
+    const raw = String(photo || '').trim();
+    if (
+      !raw ||
+      raw.includes('images.unsplash.com/photo-1507003211169-0a1dd7228f2d') ||
+      raw.includes('images.unsplash.com/photo-1534528741775-53994a69daeb')
+    ) {
+      return 'assets/default_robot_avatar.svg';
+    }
+    return raw;
+  }
+
+  // Get all students sorted from small to big by Student ID (STU-001 to STU-XXX)
+  getStudents() {
+    try {
+      const students = JSON.parse(localStorage.getItem(STORAGE_KEYS.STUDENTS)) || DEFAULT_STUDENTS;
+      const branches = this.getBranches ? this.getBranches() : ['Funmall', 'Aeon1', 'Peng Huot', 'Chip Mong 271', 'OCIC'];
+      const defaultBranch = branches[0] || 'Funmall';
+      students.forEach(s => {
+        if (!s.branch) {
+          s.branch = defaultBranch;
+        }
+        if (!s.session) {
+          s.session = 'Session 1';
+        }
+        s.photo = this.normalizeStudentPhoto(s.photo);
+      });
+      students.sort((a, b) => {
+        const numA = parseInt(String(a.id).replace(/\D/g, ''), 10) || 0;
+        const numB = parseInt(String(b.id).replace(/\D/g, ''), 10) || 0;
+        return numA - numB;
+      });
+      return students;
+    } catch (e) {
+      console.error('Error loading students:', e);
+      return DEFAULT_STUDENTS;
+    }
+  }
+
+  // Save new student (guarantees unique Student ID & sorted small to big)
+  saveStudent(studentData) {
+    studentData.photo = this.normalizeStudentPhoto(studentData.photo);
+    let students = this.getStudents();
+    const existingIdx = students.findIndex(s => s.id === studentData.id);
+
+    if (existingIdx >= 0) {
+      students[existingIdx] = { ...students[existingIdx], ...studentData };
+    } else {
+      // Ensure unique Student ID
+      const existingIds = new Set(students.map(s => s.id.toUpperCase()));
+      if (existingIds.has(studentData.id.toUpperCase())) {
+        let num = 1;
+        while (existingIds.has('STU-' + String(num).padStart(3, '0'))) {
+          num++;
+        }
+        studentData.id = 'STU-' + String(num).padStart(3, '0');
+      }
+      students.push(studentData);
+    }
+
+    students.sort((a, b) => {
+      const numA = parseInt(String(a.id).replace(/\D/g, ''), 10) || 0;
+      const numB = parseInt(String(b.id).replace(/\D/g, ''), 10) || 0;
+      return numA - numB;
+    });
+
+    localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+    if (window.dbManager) {
+      window.dbManager.saveStudent(studentData);
+    }
+    if (window.pgClient && window.pgClient.isConnected) {
+      window.pgClient.saveStudent(studentData);
+    }
+    if (window.firebaseClient) {
+      window.firebaseClient.saveStudent(studentData);
+    }
+    return studentData;
+  }
+
+  // Update specific student profile photo/image
+  updateStudentPhoto(studentId, photoDataUrl) {
+    const students = this.getStudents();
+    const cleanTargetId = String(studentId).trim().toUpperCase();
+    const student = students.find(s => String(s.id).trim().toUpperCase() === cleanTargetId);
+    if (student) {
+      student.photo = photoDataUrl;
+      try {
+        localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+        return { success: true, student };
+      } catch (e) {
+        console.error('[Storage Error] Failed to save photo:', e);
+        return { success: false, reason: 'Storage quota exceeded' };
+      }
+    }
+    return { success: false, reason: 'Student not found' };
+  }
+
+  // Edit/Update full student profile details
+  updateStudentProfile(studentId, updatedFields) {
+    const students = this.getStudents();
+    const index = students.findIndex(s => s.id === studentId);
+    if (index >= 0) {
+      students[index] = { ...students[index], ...updatedFields };
+      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+      if (window.dbManager) window.dbManager.saveStudent(students[index]);
+      if (window.pgClient && window.pgClient.isConnected) window.pgClient.saveStudent(students[index]);
+      if (window.firebaseClient) window.firebaseClient.saveStudent(students[index]);
+      return { success: true, student: students[index] };
+    }
+    return { success: false, reason: 'Student not found' };
+  }
+
+  // Get Trash / Deleted Students list
+  getDeletedStudents() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.TRASH)) || [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  // Delete student, move to trash bin, and automatically reindex remaining student IDs (STU-001, STU-002...)
+  deleteStudent(studentId) {
+    const allStudents = this.getStudents();
+    const cleanTargetId = String(studentId).trim().toUpperCase();
+    const target = allStudents.find(s => String(s.id).trim().toUpperCase() === cleanTargetId);
+
+    if (target) {
+      const trash = this.getDeletedStudents();
+      // Avoid duplicate trash entries
+      const filteredTrash = trash.filter(t => String(t.id).trim().toUpperCase() !== cleanTargetId);
+      filteredTrash.unshift({ ...target, deletedAt: new Date().toISOString() });
+      localStorage.setItem(STORAGE_KEYS.TRASH, JSON.stringify(filteredTrash));
+    }
+
+    let students = allStudents.filter(s => String(s.id).trim().toUpperCase() !== cleanTargetId);
+
+    // Automatically reindex remaining students to STU-001, STU-002, STU-003...
+    const idMap = {};
+    students = students.map((student, idx) => {
+      const oldId = student.id;
+      const newId = 'STU-' + String(idx + 1).padStart(3, '0');
+      if (oldId !== newId) {
+        idMap[oldId] = newId;
+      }
+      return { ...student, id: newId };
+    });
+    localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+
+    // Update studentId references in attendance logs for reindexed students
+    let logs = this.getLogs();
+    let logsUpdated = false;
+    logs = logs.map(l => {
+      if (idMap[l.studentId]) {
+        logsUpdated = true;
+        return { ...l, studentId: idMap[l.studentId] };
+      }
+      return l;
+    });
+    if (logsUpdated) {
+      localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(logs));
+    }
+
+    if (window.firebaseClient) {
+      window.firebaseClient.deleteStudent(cleanTargetId, target);
+    }
+
+    return { success: true, deletedStudent: target };
+  }
+
+  // Restore a deleted student from Trash Bin preserving exact original ID & data
+  restoreStudent(studentId) {
+    let trash = this.getDeletedStudents();
+    const targetIndex = trash.findIndex(s => s.id === studentId);
+
+    if (targetIndex < 0) {
+      return { success: false, reason: 'Student not found in trash' };
+    }
+
+    const [restored] = trash.splice(targetIndex, 1);
+    localStorage.setItem(STORAGE_KEYS.TRASH, JSON.stringify(trash));
+
+    delete restored.deletedAt;
+
+    let students = this.getStudents();
+    const existingIds = new Set(students.map(s => s.id.toUpperCase()));
+
+    // Preserve original ID if available, otherwise assign next unique STU-XXX ID
+    if (existingIds.has(restored.id.toUpperCase())) {
+      let num = 1;
+      while (existingIds.has('STU-' + String(num).padStart(3, '0'))) {
+        num++;
+      }
+      restored.id = 'STU-' + String(num).padStart(3, '0');
+    }
+
+    students.push(restored);
+
+    // Sort students by numeric ID for clean ordering
+    students.sort((a, b) => {
+      const numA = parseInt(a.id.replace(/\D/g, ''), 10) || 0;
+      const numB = parseInt(b.id.replace(/\D/g, ''), 10) || 0;
+      return numA - numB;
+    });
+
+    localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+
+    if (window.firebaseClient) {
+      window.firebaseClient.restoreStudent(restored);
+    }
+    if (window.pgClient && window.pgClient.isConnected) {
+      window.pgClient.saveStudent(restored);
+    }
+
+    return { success: true, student: restored };
+  }
+
+  clearTrash() {
+    localStorage.removeItem(STORAGE_KEYS.TRASH);
+  }
+
+  // Get Attendance Logs
+  getLogs() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.LOGS)) || [];
+    } catch (e) {
+      console.error('Error loading logs:', e);
+      return [];
+    }
+  }
+
+  // Add Attendance Log (Enforces Saturday & Sunday Only + 8:30 AM - 5:00 PM Class Hours & 1 Check-in/day)
+  addLog(logEntry, skipTimeCheck = false) {
+    const logs = this.getLogs();
+
+    // Validate Weekend Only & Configurable Class Hours unless skipTimeCheck is true
+    if (!skipTimeCheck) {
+      const prefs = this.getSystemPreferences();
+      const logTime = logEntry.timestamp ? new Date(logEntry.timestamp) : new Date();
+      const dayOfWeek = logTime.getDay(); // 0 = Sunday, 6 = Saturday
+      const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+      // Weekend Only Rule (configurable in Settings)
+      if (prefs.weekendOnlyCheckin !== false && dayOfWeek !== 0 && dayOfWeek !== 6) {
+        return {
+          success: false,
+          reason: `Check-in Locked: Attendance check-in is only permitted on Saturdays and Sundays. Today is ${dayNames[dayOfWeek]}.`,
+          outsideWeekend: true,
+          currentDay: dayNames[dayOfWeek]
+        };
+      }
+
+      // Configurable Class Hours Window (default 8:30 AM to 5:00 PM)
+      if (prefs.enforceCheckinHours !== false) {
+        const currentMin = logTime.getHours() * 60 + logTime.getMinutes();
+        const startMin = this.parseTimeToMinutes(prefs.checkinStartTime, 8 * 60 + 30);
+        const endMin = this.parseTimeToMinutes(prefs.checkinEndTime, 17 * 60);
+
+        if (currentMin < startMin || currentMin > endMin) {
+          const rangeLabel = `${this.formatTime12h(prefs.checkinStartTime)} – ${this.formatTime12h(prefs.checkinEndTime)}`;
+          return {
+            success: false,
+            reason: `Check-in Closed (Only permitted between ${rangeLabel})`,
+            outsideHours: true,
+            allowedHours: rangeLabel
+          };
+        }
+      }
+    }
+
+
+    // Check if student has ALREADY checked in today (Strict 1 Check-In Per Day Rule)
+    const alreadyCheckedInToday = logs.find(l =>
+      l.studentId === logEntry.studentId &&
+      l.date === logEntry.date
+    );
+
+    if (alreadyCheckedInToday) {
+      return { success: false, reason: 'Already checked in today', existingLog: alreadyCheckedInToday };
+    }
+
+    logs.unshift(logEntry);
+    localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(logs));
+    if (window.dbManager) {
+      window.dbManager.saveLog(logEntry);
+    }
+    if (window.pgClient && window.pgClient.isConnected) {
+      window.pgClient.saveLog(logEntry);
+    }
+    if (window.firebaseClient) {
+      window.firebaseClient.saveLog(logEntry);
+    }
+
+    // Sync with 11-week weekend matrix if applicable
+    this.syncWith11WeekMatrix(logEntry.studentId, logEntry.date, logEntry.status);
+
+    return { success: true, log: logEntry };
+  }
+
+  // Auto-mark missing students as Absent when class session finishes or ends
+  autoMarkAbsenteesForDate(targetDateStr = null, targetStudyDay = null) {
+    const dateStr = targetDateStr || new Date().toISOString().split('T')[0];
+    const allStudents = this.getStudents();
+    const logs = this.getLogs();
+
+    // Determine study day if not explicitly passed (Day 6: Saturday, Day 0: Sunday)
+    let studyDay = targetStudyDay;
+    if (!studyDay) {
+      const parsedDate = new Date(dateStr + 'T12:00:00');
+      const dayIndex = parsedDate.getDay();
+      if (dayIndex === 6) studyDay = 'Saturday';
+      else if (dayIndex === 0) studyDay = 'Sunday';
+      else studyDay = 'Saturday'; // Default fallback for testing on weekdays
+    }
+
+    // Filter students eligible for this study day (Saturday or Sunday)
+    let eligibleStudents = allStudents;
+    if (studyDay && studyDay !== 'all') {
+      eligibleStudents = allStudents.filter(s => {
+        const sDay = (s.department || 'Saturday').trim().toLowerCase();
+        return sDay === studyDay.trim().toLowerCase();
+      });
+    }
+
+    // Get IDs of students who already have an attendance record for this date
+    const checkedInIds = new Set(
+      logs.filter(l => l.date === dateStr).map(l => l.studentId)
+    );
+
+    const missingStudents = eligibleStudents.filter(s => !checkedInIds.has(s.id));
+    const newAbsentLogs = [];
+    const modeLabel = (studyDay && studyDay !== 'all') ? `Auto-Absent (${studyDay} Class Finish)` : 'Auto-Absent (Class Finish)';
+
+    missingStudents.forEach(student => {
+      const logEntry = {
+        id: 'LOG-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
+        studentId: student.id,
+        studentName: student.name,
+        class: student.class,
+        timestamp: new Date().toISOString(),
+        date: dateStr,
+        status: 'absent',
+        confidence: 1.0,
+        mode: modeLabel
+      };
+
+      // Skip time window check to record auto-absent entry on finish class
+      const res = this.addLog(logEntry, true);
+      if (res.success) {
+        newAbsentLogs.push(res.log);
+      }
+    });
+
+    return {
+      success: true,
+      studyDay: studyDay,
+      totalEligible: eligibleStudents.length,
+      count: newAbsentLogs.length,
+      absentLogs: newAbsentLogs,
+      missingCount: missingStudents.length
+    };
+  }
+
+  // Generate 11-Week Saturday & Sunday Session Dates
+  get11WeekSessions(startDateStr = null) {
+    let start;
+    if (startDateStr) {
+      const parts = startDateStr.split('-').map(Number);
+      start = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0);
+    } else {
+      const now = new Date();
+      start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+    }
+
+    // Find closest Saturday if start date is not Saturday
+    const dayOfWeek = start.getDay(); // 0: Sun, 6: Sat
+    if (dayOfWeek !== 6) {
+      const diff = (6 - dayOfWeek + 7) % 7;
+      start.setDate(start.getDate() + diff);
+    }
+
+    const pad = n => String(n).padStart(2, '0');
+    const fmtIso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+    const sessions = [];
+    for (let w = 1; w <= 11; w++) {
+      const sat = new Date(start);
+      sat.setDate(start.getDate() + (w - 1) * 7);
+
+      const sun = new Date(sat);
+      sun.setDate(sat.getDate() + 1);
+
+      const satStr = fmtIso(sat);
+      const sunStr = fmtIso(sun);
+
+      sessions.push({ week: w, dayLabel: `W${w}-Sat`, date: satStr, dayName: 'Saturday' });
+      sessions.push({ week: w, dayLabel: `W${w}-Sun`, date: sunStr, dayName: 'Sunday' });
+    }
+    return sessions;
+  }
+
+  // Get or Initialize 11-Week Matrix State with Saturday / Sunday Filter Switch & Branch Filter
+  get11WeekMatrix(startDateStr = null, dayFilter = 'all', branchFilter = 'all') {
+    let sessions = this.get11WeekSessions(startDateStr);
+    let students = this.getStudents();
+
+    if (dayFilter === 'saturday') {
+      sessions = sessions.filter(s => s.dayName === 'Saturday');
+      students = students.filter(s => (s.department || 'Saturday') === 'Saturday');
+    } else if (dayFilter === 'sunday') {
+      sessions = sessions.filter(s => s.dayName === 'Sunday');
+      students = students.filter(s => (s.department || 'Saturday') === 'Sunday');
+    }
+
+    if (branchFilter && branchFilter !== 'all') {
+      students = students.filter(s => (s.branch || 'Funmall').toLowerCase() === branchFilter.toLowerCase());
+    }
+
+    const logs = this.getLogs();
+    const storedMatrix = JSON.parse(localStorage.getItem('face_attendance_11week')) || {};
+
+    const matrixData = students.map(student => {
+      const studentRecords = storedMatrix[student.id] || {};
+
+      const sessionStatuses = sessions.map(sess => {
+        let status = studentRecords[sess.date];
+        if (!status) {
+          const matchLog = logs.find(l => l.studentId === student.id && l.date === sess.date);
+          status = matchLog ? matchLog.status : 'absent';
+        }
+        return {
+          sessionDate: sess.date,
+          dayLabel: sess.dayLabel,
+          status: status
+        };
+      });
+
+      const totalSessions = sessions.length || 1;
+      const presentCount = sessionStatuses.filter(s => s.status === 'present').length;
+      const lateCount = sessionStatuses.filter(s => s.status === 'late').length;
+      const makeupCount = sessionStatuses.filter(s => s.status === 'makeup').length;
+      const rate = Math.round(((presentCount + makeupCount + (lateCount * 0.5)) / totalSessions) * 100);
+
+      return {
+        student,
+        sessionStatuses,
+        presentCount,
+        lateCount,
+        rate,
+        totalSessions
+      };
+    });
+
+    return { sessions, matrixData };
+  }
+
+  // Update status for a specific student on a specific weekend date
+  update11WeekStatus(studentId, dateStr, newStatus) {
+    const storedMatrix = JSON.parse(localStorage.getItem('face_attendance_11week')) || {};
+    if (!storedMatrix[studentId]) storedMatrix[studentId] = {};
+    storedMatrix[studentId][dateStr] = newStatus;
+    localStorage.setItem('face_attendance_11week', JSON.stringify(storedMatrix));
+    if (window.firebaseClient) {
+      window.firebaseClient.saveMatrixCell(studentId, dateStr, newStatus);
+    }
+  }
+
+  syncWith11WeekMatrix(studentId, dateStr, status) {
+    this.update11WeekStatus(studentId, dateStr, status);
+
+    try {
+      const checkDate = new Date(dateStr + 'T00:00:00');
+      const sessions = this.get11WeekSessions();
+      const student = this.getStudents().find(s => s.id === studentId);
+      const schedDay = (student && student.department === 'Sunday') ? 'Sunday' : 'Saturday';
+
+      // Match closest session in 11-week schedule matching student's weekend day
+      const matchedSession = sessions.find(sess => {
+        const sessDate = new Date(sess.date + 'T00:00:00');
+        const diffDays = Math.abs((checkDate - sessDate) / (1000 * 60 * 60 * 24));
+        return sess.dayName === schedDay && diffDays <= 6;
+      });
+
+      if (matchedSession) {
+        this.update11WeekStatus(studentId, matchedSession.date, status);
+      }
+    } catch (e) {
+      console.error('Error syncing with 11-week matrix:', e);
+    }
+  }
+
+  // Export 11-Week Matrix to CSV
+  export11WeekCSV(startDateStr = null, dayFilter = 'all', branchFilter = 'all') {
+    const { sessions, matrixData } = this.get11WeekMatrix(startDateStr, dayFilter, branchFilter);
+
+    const headers = ['Student ID', 'Student Name', 'Branch', 'Class', ...sessions.map(s => `"${s.dayLabel} (${s.date})"`), 'Total Present', 'Total Late', 'Attendance Rate %'];
+
+    const rows = matrixData.map(row => {
+      const statusCols = row.sessionStatuses.map(s => s.status.toUpperCase());
+      return [
+        row.student.id,
+        `"${row.student.name}"`,
+        `"${row.student.branch || 'Funmall'}"`,
+        `"${row.student.class}"`,
+        ...statusCols,
+        row.presentCount,
+        row.lateCount,
+        `${row.rate}%`
+      ];
+    });
+
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    const branchSuffix = branchFilter && branchFilter !== 'all' ? `_${branchFilter.replace(/\s+/g, '_')}` : '';
+    link.setAttribute('download', `11Week_${dayFilter.toUpperCase()}${branchSuffix}_Attendance_Report.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  // Manual Override Status
+  updateLogStatus(logId, newStatus) {
+    const logs = this.getLogs();
+    const log = logs.find(l => l.id === logId);
+    if (log) {
+      log.status = newStatus;
+      localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(logs));
+      this.syncWith11WeekMatrix(log.studentId, log.date, newStatus);
+    }
+  }
+
+  // Export Logs to CSV
+  exportLogsCSV(filterDate = null) {
+    let logs = this.getLogs();
+    if (filterDate) {
+      logs = logs.filter(l => l.date === filterDate);
+    }
+
+    if (logs.length === 0) {
+      alert('No attendance records to export.');
+      return;
+    }
+
+    const students = this.getStudents();
+    const stMap = new Map(students.map(s => [s.id, s]));
+    const headers = ['Log ID', 'Student ID', 'Student Name', 'Branch', 'Class/Grade', 'Date', 'Time', 'Status', 'Confidence %', 'Verification Method'];
+    const rows = logs.map(l => {
+      const st = stMap.get(l.studentId);
+      return [
+        l.id,
+        l.studentId,
+        `"${l.studentName}"`,
+        `"${l.branch || (st && st.branch) || 'Funmall'}"`,
+        `"${l.class}"`,
+        l.date,
+        new Date(l.timestamp).toLocaleTimeString(),
+        l.status,
+        `${Math.round((l.confidence || 1) * 100)}%`,
+        l.mode || 'Face Scan'
+      ];
+    });
+
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `Attendance_Report_${filterDate || 'All'}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  // Normalize student class/level name so "Level 1" and "Level 01" are counted together cleanly
+  normalizeStudentLevel(rawClass) {
+    const cleaned = String(rawClass || '').trim();
+    if (!cleaned) return 'Unassigned';
+
+    const compact = cleaned.toLowerCase().replace(/[\s_-]+/g, '');
+    if (/^(level|lvl|l)0?1$/.test(compact)) return 'Level 01';
+    if (/^(level|lvl|l)0?2$/.test(compact)) return 'Level 02';
+    if (/^(level|lvl|l)0?3$/.test(compact)) return 'Level 03';
+    if (/^(level|lvl|l)0?4$/.test(compact)) return 'Level 04';
+    if (/^(level|lvl|l)0?5$/.test(compact)) return 'Level 05';
+    if (/^(level|lvl|l)0?6$/.test(compact)) return 'Level 06';
+    if (compact === '3d') return '3D';
+    if (compact === 'ai') return 'AI';
+    if (compact === 'html') return 'HTML';
+    if (compact === 'python') return 'Python';
+
+    return cleaned;
+  }
+
+  // Count all students by Level (Level 01, Level 02, Level 03, AI, 3D, etc.)
+  getStudentLevelSummary(options = {}) {
+    const branchFilter = options.branch || 'all';
+    const dayFilter = options.day || 'all';
+
+    let students = this.getStudents() || [];
+    if (branchFilter && branchFilter !== 'all') {
+      students = students.filter(s => (s.branch || 'Funmall') === branchFilter);
+    }
+    if (dayFilter && dayFilter !== 'all') {
+      students = students.filter(s => (s.department || 'Saturday').toLowerCase() === dayFilter.toLowerCase());
+    }
+
+    const configuredBranches = this.getBranches ? this.getBranches() : ['Funmall', 'Aeon1', 'Peng Huot', 'Chip Mong 271', 'OCIC'];
+    const branchSet = new Set(configuredBranches);
+    students.forEach(s => branchSet.add(s.branch || 'Funmall'));
+    const branches = branchFilter && branchFilter !== 'all' ? [branchFilter] : Array.from(branchSet);
+
+    // Core categories always displayed first in exact order (even when count is 0)
+    const primaryOrder = ['Level 01', 'Level 02', 'Level 03', 'Level 04', 'Level 05', 'Level 06', '3D', 'AI', 'HTML'];
+    const secondaryOrder = ['Python'];
+
+    const map = new Map();
+    const ensureBucket = (label, isPrimary = false) => {
+      if (!map.has(label)) {
+        const byBranch = {};
+        branches.forEach(b => { byBranch[b] = 0; });
+        map.set(label, {
+          label,
+          isPrimary,
+          count: 0,
+          percentage: 0,
+          saturdayCount: 0,
+          sundayCount: 0,
+          byBranch,
+          students: []
+        });
+      }
+      return map.get(label);
+    };
+
+    primaryOrder.forEach(lbl => ensureBucket(lbl, true));
+
+    students.forEach(student => {
+      const label = this.normalizeStudentLevel(student.class);
+      const bucket = ensureBucket(label, primaryOrder.includes(label));
+      const stBranch = student.branch || 'Funmall';
+      const stDay = (student.department || 'Saturday').toLowerCase();
+
+      bucket.count += 1;
+      if (stDay === 'sunday') {
+        bucket.sundayCount += 1;
+      } else {
+        bucket.saturdayCount += 1;
+      }
+      if (bucket.byBranch[stBranch] === undefined) {
+        bucket.byBranch[stBranch] = 0;
+      }
+      bucket.byBranch[stBranch] += 1;
+      bucket.students.push(student);
+    });
+
+    const totalStudents = students.length;
+    const allOrder = [...primaryOrder, ...secondaryOrder];
+
+    const categories = Array.from(map.values())
+      .map(item => ({
+        ...item,
+        percentage: totalStudents > 0 ? Number(((item.count / totalStudents) * 100).toFixed(1)) : 0
+      }))
+      .sort((a, b) => {
+        const ia = allOrder.indexOf(a.label);
+        const ib = allOrder.indexOf(b.label);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return b.count - a.count || a.label.localeCompare(b.label);
+      });
+
+    const countsByLevel = {};
+    categories.forEach(c => { countsByLevel[c.label] = c.count; });
+
+    const totalSaturday = students.filter(s => (s.department || 'Saturday').toLowerCase() !== 'sunday').length;
+    const totalSunday = students.filter(s => (s.department || 'Saturday').toLowerCase() === 'sunday').length;
+    const totalsByBranch = {};
+    branches.forEach(b => {
+      totalsByBranch[b] = students.filter(s => (s.branch || 'Funmall') === b).length;
+    });
+
+    return {
+      totalStudents,
+      totalSaturday,
+      totalSunday,
+      totalsByBranch,
+      countsByLevel,
+      categories,
+      branches,
+      students,
+      filters: { branch: branchFilter, day: dayFilter },
+      generatedAt: new Date().toISOString()
+    };
+  }
+
+  // Build 2D spreadsheet rows for Google Sheets / CSV / XLSX export
+  buildStudentLevelSheetRows(summary, options = {}) {
+    const includeStudentList = options.includeStudentList !== false;
+    const todayStr = new Date().toISOString().split('T')[0];
+    const branchLabel = summary.filters.branch === 'all' ? 'All Branches' : summary.filters.branch;
+    const dayLabel = summary.filters.day === 'all' ? 'All Days' : summary.filters.day;
+
+    const rows = [
+      ['សៀវភៅបញ្ជីឈ្មោះសិស្ស - AAA ROBOTICS'],
+      ['Export Date', todayStr, 'Branch Filter', branchLabel, 'Schedule Day', dayLabel, 'Total Students', summary.totalStudents],
+      [],
+      ['Level / Program', 'Total Students', 'Share (%)', 'Saturday', 'Sunday', ...summary.branches]
+    ];
+
+    summary.categories.forEach(cat => {
+      const branchCols = summary.branches.map(b => cat.byBranch[b] || 0);
+      rows.push([
+        cat.label,
+        cat.count,
+        `${cat.percentage}%`,
+        cat.saturdayCount,
+        cat.sundayCount,
+        ...branchCols
+      ]);
+    });
+
+    rows.push([
+      'TOTAL',
+      summary.totalStudents,
+      summary.totalStudents > 0 ? '100%' : '0%',
+      summary.totalSaturday,
+      summary.totalSunday,
+      ...summary.branches.map(b => summary.totalsByBranch[b] || 0)
+    ]);
+
+    if (includeStudentList) {
+      rows.push([]);
+      rows.push(['បញ្ជីឈ្មោះសិស្សលម្អិត (DETAILED STUDENT LIST)']);
+      rows.push(['No.', 'Student ID', 'Student Name', 'Level / Program', 'Original Class', 'Branch', 'Schedule Day', 'Session', 'Email']);
+
+      const orderedStudents = [];
+      summary.categories.forEach(cat => {
+        cat.students.forEach(s => orderedStudents.push({ student: s, normalizedLevel: cat.label }));
+      });
+
+      orderedStudents.forEach((entry, idx) => {
+        const s = entry.student;
+        rows.push([
+          idx + 1,
+          s.id || '',
+          s.name || '',
+          entry.normalizedLevel,
+          s.class || '',
+          s.branch || 'Funmall',
+          s.department || 'Saturday',
+          s.session || 'Session 1',
+          s.email || ''
+        ]);
+      });
+    }
+
+    return rows;
+  }
+
+  // Convert 2D rows to TSV (plain text fallback for Google Sheets clipboard)
+  serializeSheetRows(rows) {
+    const escapeTsvCell = (val) => {
+      return String(val === null || val === undefined ? '' : val).replace(/[\t\r\n]+/g, ' ');
+    };
+    const tsv = rows.map(r => r.map(escapeTsvCell).join('\t')).join('\n');
+    return { tsv };
+  }
+
+  // Google Sheets Apps Script Settings Management (for 1-Click Direct Live Google Sheet Creation)
+  getGoogleSheetsSettings() {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        return parsed.googleSheets || { webAppUrl: '' };
+      }
+    } catch (e) {
+      console.error('Error loading Google Sheets settings:', e);
+    }
+    return { webAppUrl: '' };
+  }
+
+  saveGoogleSheetsSettings(googleSheetsSettings) {
+    try {
+      let settings = {};
+      const stored = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+      if (stored) {
+        settings = JSON.parse(stored) || {};
+      }
+      settings.googleSheets = {
+        webAppUrl: String((googleSheetsSettings && googleSheetsSettings.webAppUrl) || '').trim()
+      };
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+      // Sync to backend so all devices/browsers share the same 1-click Google Sheets endpoint
+      if (typeof fetch === 'function') {
+        fetch('/api/config/google-sheets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ webAppUrl: settings.googleSheets.webAppUrl })
+        }).catch(() => { });
+      }
+      return { success: true };
+    } catch (e) {
+      console.error('Error saving Google Sheets settings:', e);
+      return { success: false, error: e.message };
+    }
+  }
+
+  async syncGoogleSheetsConfigFromServer() {
+    try {
+      const local = this.getGoogleSheetsSettings();
+      if (local && local.webAppUrl) return local;
+      if (typeof fetch !== 'function') return local;
+      const res = await fetch('/api/config/google-sheets');
+      if (!res.ok) return local;
+      const data = await res.json();
+      if (data && data.webAppUrl) {
+        let settings = {};
+        const stored = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        if (stored) settings = JSON.parse(stored) || {};
+        settings.googleSheets = { webAppUrl: data.webAppUrl.trim() };
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+        return settings.googleSheets;
+      }
+    } catch (e) { /* offline / static mode */ }
+    return this.getGoogleSheetsSettings();
+  }
+
+  // Ready-to-deploy Google Apps Script (creates a professionally styled live Google Sheet named សៀវភៅបញ្ជីឈ្មោះសិស្ស
+  // with KPI Cards, live =SUM() formulas, embedded Column Chart, and styled Student Directory)
+  getGoogleAppsScriptTemplate() {
+    return `/**
+ * AAA Robotics - Executive Google Sheets Generator
+ * Creates a professionally designed Google Sheet titled "សៀវភៅបញ្ជីឈ្មោះសិស្ស"
+ * directly inside your Google Drive with KPI cards, live =SUM() formulas,
+ * an embedded Column Chart, and a full filterable Student Directory.
+ *
+ * ONE-TIME SETUP (~60 seconds):
+ * 1. Go to https://script.new
+ * 2. Delete everything and paste this entire script
+ * 3. Click Deploy -> New deployment -> Select type: Web app
+ * 4. Execute as: Me | Who has access: Anyone -> Click Deploy -> Authorize
+ * 5. Copy the Web App URL (https://script.google.com/macros/s/.../exec)
+ *    and paste it into the app's "Auto-Open Setup" box!
+ */
+function doPost(e) {
+  try {
+    var payload = JSON.parse(e.postData.contents);
+    var title = payload.title || 'សៀវភៅបញ្ជីឈ្មោះសិស្ស';
+    var summary = payload.summary || {};
+    var includeStudentList = payload.includeStudentList !== false;
+
+    var ss = SpreadsheetApp.create(title);
+    var summarySheet = ss.getActiveSheet();
+    summarySheet.setName('សរុបចំនួនសិស្ស');
+
+    var branches = summary.branches || [];
+    var headers = ['Level / Program', 'Total Students', 'Share (%)', 'Saturday', 'Sunday'].concat(branches);
+    var totalCols = Math.max(headers.length, 6);
+    var dateStr = payload.dateStr || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    var branchLabel = summary.filters && summary.filters.branch !== 'all' ? summary.filters.branch : 'All Branches';
+    var dayLabel = summary.filters && summary.filters.day !== 'all' ? summary.filters.day : 'All Days';
+
+    var levelThemes = {
+      'Level 01': { bg: '#E0E7FF', fg: '#3730A3', accent: '#4F46E5' },
+      'Level 02': { bg: '#CCFBF1', fg: '#0F766E', accent: '#0D9488' },
+      'Level 03': { bg: '#ECFCCB', fg: '#3F6212', accent: '#65A30D' },
+      'Level 04': { bg: '#FFE4E6', fg: '#BE123C', accent: '#E11D48' },
+      'Level 05': { bg: '#FAE8FF', fg: '#86198F', accent: '#A21CAF' },
+      'Level 06': { bg: '#FFEDD5', fg: '#9A3412', accent: '#EA580C' },
+      'AI':       { bg: '#DCFCE7', fg: '#15803D', accent: '#16A34A' },
+      '3D':       { bg: '#E0F2FE', fg: '#0369A1', accent: '#0284C7' },
+      'HTML':     { bg: '#F3E8FF', fg: '#7E22CE', accent: '#9333EA' },
+      'Python':   { bg: '#FEF3C7', fg: '#B45309', accent: '#D97706' }
+    };
+
+    // 1. Executive Title Banner
+    summarySheet.getRange(1, 1, 1, totalCols).merge()
+      .setValue(title + '   •   AAA ROBOTICS ACADEMY')
+      .setBackground('#064E3B').setFontColor('#FFFFFF')
+      .setFontFamily('Arial').setFontSize(16).setFontWeight('bold')
+      .setHorizontalAlignment('left').setVerticalAlignment('middle');
+    summarySheet.setRowHeight(1, 46);
+
+    // 2. Metadata Info Bar
+    summarySheet.getRange(2, 1, 1, totalCols).merge()
+      .setValue('Date: ' + dateStr + '    |    Branch: ' + branchLabel + '    |    Schedule: ' + dayLabel + '    |    Total Students: ' + (summary.totalStudents || 0))
+      .setBackground('#ECFDF5').setFontColor('#065F46')
+      .setFontFamily('Arial').setFontSize(10).setFontWeight('bold')
+      .setHorizontalAlignment('left').setVerticalAlignment('middle');
+    summarySheet.setRowHeight(2, 26);
+    summarySheet.setRowHeight(3, 12);
+
+    // 3. Executive KPI Cards (Total, Level 01, Level 02, Level 03, AI, 3D)
+    var counts = summary.countsByLevel || {};
+    var kpis = [
+      { label: 'TOTAL STUDENTS', val: summary.totalStudents || 0, labelBg: '#0F172A', labelFg: '#FFFFFF', valBg: '#1E293B', valFg: '#FFFFFF' },
+      { label: 'LEVEL 01',       val: counts['Level 01'] || 0,    labelBg: '#4F46E5', labelFg: '#FFFFFF', valBg: '#EEF2FF', valFg: '#3730A3' },
+      { label: 'LEVEL 02',       val: counts['Level 02'] || 0,    labelBg: '#0D9488', labelFg: '#FFFFFF', valBg: '#F0FDFA', valFg: '#0F766E' },
+      { label: 'LEVEL 03',       val: counts['Level 03'] || 0,    labelBg: '#65A30D', labelFg: '#FFFFFF', valBg: '#F7FEE7', valFg: '#3F6212' },
+      { label: 'AI PROGRAM',     val: counts['AI'] || 0,          labelBg: '#16A34A', labelFg: '#FFFFFF', valBg: '#F0FDF4', valFg: '#15803D' },
+      { label: '3D PROGRAM',     val: counts['3D'] || 0,          labelBg: '#0284C7', labelFg: '#FFFFFF', valBg: '#F0F9FF', valFg: '#0369A1' }
+    ];
+    summarySheet.setRowHeight(4, 24);
+    summarySheet.setRowHeight(5, 38);
+    for (var k = 0; k < kpis.length; k++) {
+      var col = k + 1;
+      summarySheet.getRange(4, col).setValue(kpis[k].label)
+        .setBackground(kpis[k].labelBg).setFontColor(kpis[k].labelFg)
+        .setFontFamily('Arial').setFontSize(9).setFontWeight('bold')
+        .setHorizontalAlignment('center').setVerticalAlignment('middle');
+      summarySheet.getRange(5, col).setValue(kpis[k].val)
+        .setBackground(kpis[k].valBg).setFontColor(kpis[k].valFg)
+        .setFontFamily('Arial').setFontSize(18).setFontWeight('bold')
+        .setHorizontalAlignment('center').setVerticalAlignment('middle');
+    }
+    summarySheet.getRange(4, 1, 2, kpis.length)
+      .setBorder(true, true, true, true, true, true, '#CBD5E1', SpreadsheetApp.BorderStyle.SOLID);
+    summarySheet.setRowHeight(6, 14);
+
+    // 4. Breakdown Table Header
+    var headerRow = 7;
+    summarySheet.getRange(headerRow, 1, 1, headers.length).setValues([headers])
+      .setBackground('#0F172A').setFontColor('#FFFFFF')
+      .setFontFamily('Arial').setFontSize(10).setFontWeight('bold')
+      .setHorizontalAlignment('center').setVerticalAlignment('middle');
+    summarySheet.getRange(headerRow, 1).setHorizontalAlignment('left');
+    summarySheet.setRowHeight(headerRow, 32);
+
+    var categories = summary.categories || [];
+    var dataStartRow = headerRow + 1;
+    var dataRows = categories.map(function(cat) {
+      var bCols = branches.map(function(b) { return (cat.byBranch && cat.byBranch[b]) || 0; });
+      return [cat.label, cat.count, (cat.percentage || 0) + '%', cat.saturdayCount || 0, cat.sundayCount || 0].concat(bCols);
+    });
+
+    if (dataRows.length > 0) {
+      var dataRange = summarySheet.getRange(dataStartRow, 1, dataRows.length, headers.length);
+      dataRange.setValues(dataRows)
+        .setFontFamily('Arial').setFontSize(10)
+        .setHorizontalAlignment('center').setVerticalAlignment('middle');
+
+      for (var i = 0; i < dataRows.length; i++) {
+        var r = dataStartRow + i;
+        summarySheet.setRowHeight(r, 28);
+        var rowBg = (i % 2 === 1) ? '#F8FAFC' : '#FFFFFF';
+        summarySheet.getRange(r, 1, 1, headers.length).setBackground(rowBg);
+
+        var lbl = dataRows[i][0];
+        var theme = levelThemes[lbl] || { bg: '#F1F5F9', fg: '#334155' };
+        summarySheet.getRange(r, 1)
+          .setBackground(theme.bg).setFontColor(theme.fg)
+          .setFontWeight('bold').setHorizontalAlignment('left');
+        summarySheet.getRange(r, 2).setFontWeight('bold').setFontSize(11).setFontColor('#0F172A');
+        summarySheet.getRange(r, 4).setFontColor('#2563EB').setFontWeight('bold');
+        summarySheet.getRange(r, 5).setFontColor('#DB2777').setFontWeight('bold');
+      }
+    }
+
+    // 5. Live Formula TOTAL Row
+    var totalRowNum = dataStartRow + dataRows.length;
+    var lastDataRow = Math.max(dataStartRow, totalRowNum - 1);
+    var colLetter = function(colIdx) {
+      var n = colIdx, s = '';
+      while (n > 0) { var rem = (n - 1) % 26; s = String.fromCharCode(65 + rem) + s; n = Math.floor((n - 1) / 26); }
+      return s;
+    };
+    var totalRowValues = ['TOTAL ENROLLED'];
+    for (var tc = 2; tc <= headers.length; tc++) {
+      if (tc === 3) {
+        totalRowValues.push((summary.totalStudents || 0) > 0 ? '100%' : '0%');
+      } else {
+        var letter = colLetter(tc);
+        totalRowValues.push(dataRows.length > 0 ? '=SUM(' + letter + dataStartRow + ':' + letter + lastDataRow + ')' : 0);
+      }
+    }
+
+    summarySheet.getRange(totalRowNum, 1, 1, headers.length).setValues([totalRowValues])
+      .setBackground('#D1FAE5').setFontColor('#064E3B')
+      .setFontFamily('Arial').setFontSize(11).setFontWeight('bold')
+      .setHorizontalAlignment('center').setVerticalAlignment('middle');
+    summarySheet.getRange(totalRowNum, 1).setHorizontalAlignment('left');
+    summarySheet.setRowHeight(totalRowNum, 34);
+
+    summarySheet.getRange(headerRow, 1, dataRows.length + 2, headers.length)
+      .setBorder(true, true, true, true, true, true, '#CBD5E1', SpreadsheetApp.BorderStyle.SOLID);
+    summarySheet.setFrozenRows(headerRow);
+    summarySheet.setHiddenGridlines(false);
+    for (var c = 1; c <= totalCols; c++) {
+      summarySheet.autoResizeColumn(c);
+      summarySheet.setColumnWidth(c, Math.max(summarySheet.getColumnWidth(c) + 24, c === 1 ? 185 : 120));
+    }
+
+    // 6. Embedded Professional Column Chart
+    if (dataRows.length > 0) {
+      var chart = summarySheet.newChart()
+        .setChartType(Charts.ChartType.COLUMN)
+        .addRange(summarySheet.getRange(headerRow, 1, dataRows.length + 1, 2))
+        .setPosition(totalRowNum + 2, 1, 0, 0)
+        .setOption('title', title + ' — Students by Level & Program')
+        .setOption('legend', { position: 'none' })
+        .setOption('colors', ['#059669'])
+        .setOption('vAxis', { minValue: 0, format: '0', gridlines: { color: '#E2E8F0' } })
+        .setOption('hAxis', { textStyle: { bold: true, color: '#1E293B' } })
+        .setOption('titleTextStyle', { color: '#064E3B', fontSize: 13, bold: true })
+        .setOption('width', 680)
+        .setOption('height', 320)
+        .build();
+      summarySheet.insertChart(chart);
+    }
+
+    // 7. Sheet 2: Detailed Student Directory
+    if (includeStudentList) {
+      var rosterSheet = ss.insertSheet('បញ្ជីឈ្មោះសិស្ស');
+      var rHeaders = ['No.', 'Student ID', 'Student Name', 'Level / Program', 'Branch', 'Schedule Day', 'Session', 'Email'];
+
+      rosterSheet.getRange(1, 1, 1, rHeaders.length).merge()
+        .setValue(title + '   •   បញ្ជីឈ្មោះសិស្សលម្អិត (STUDENT DIRECTORY)')
+        .setBackground('#0F172A').setFontColor('#FFFFFF')
+        .setFontFamily('Arial').setFontSize(14).setFontWeight('bold')
+        .setHorizontalAlignment('left').setVerticalAlignment('middle');
+      rosterSheet.setRowHeight(1, 42);
+
+      rosterSheet.getRange(2, 1, 1, rHeaders.length).merge()
+        .setValue('Total Students: ' + (summary.totalStudents || 0) + '    |    Branch: ' + branchLabel + '    |    Schedule: ' + dayLabel + '    |    Date: ' + dateStr)
+        .setBackground('#EFF6FF').setFontColor('#1E40AF')
+        .setFontFamily('Arial').setFontSize(10).setFontWeight('bold')
+        .setHorizontalAlignment('left').setVerticalAlignment('middle');
+      rosterSheet.setRowHeight(2, 26);
+      rosterSheet.setRowHeight(3, 10);
+
+      rosterSheet.getRange(4, 1, 1, rHeaders.length).setValues([rHeaders])
+        .setBackground('#1E293B').setFontColor('#FFFFFF')
+        .setFontFamily('Arial').setFontSize(10).setFontWeight('bold')
+        .setHorizontalAlignment('center').setVerticalAlignment('middle');
+      rosterSheet.setRowHeight(4, 32);
+
+      var rosterRows = [];
+      categories.forEach(function(cat) {
+        (cat.students || []).forEach(function(s) {
+          rosterRows.push([
+            rosterRows.length + 1,
+            s.id || '',
+            s.name || '',
+            cat.label,
+            s.branch || 'Funmall',
+            s.department || 'Saturday',
+            s.session || 'Session 1',
+            s.email || ''
+          ]);
+        });
+      });
+
+      if (rosterRows.length > 0) {
+        rosterSheet.getRange(5, 1, rosterRows.length, rHeaders.length).setValues(rosterRows)
+          .setFontFamily('Arial').setFontSize(10).setVerticalAlignment('middle');
+
+        for (var j = 0; j < rosterRows.length; j++) {
+          var rr = 5 + j;
+          rosterSheet.setRowHeight(rr, 27);
+          rosterSheet.getRange(rr, 1, 1, rHeaders.length).setBackground((j % 2 === 1) ? '#F8FAFC' : '#FFFFFF');
+          rosterSheet.getRange(rr, 1, 1, 2).setHorizontalAlignment('center');
+          rosterSheet.getRange(rr, 2).setFontWeight('bold').setFontColor('#2563EB');
+          rosterSheet.getRange(rr, 3).setFontWeight('bold').setFontColor('#0F172A');
+          var t = levelThemes[rosterRows[j][3]] || { bg: '#F1F5F9', fg: '#334155' };
+          rosterSheet.getRange(rr, 4).setBackground(t.bg).setFontColor(t.fg).setFontWeight('bold').setHorizontalAlignment('center');
+          rosterSheet.getRange(rr, 5, 1, 3).setHorizontalAlignment('center');
+          rosterSheet.getRange(rr, 6).setFontWeight('bold').setFontColor(rosterRows[j][5] === 'Sunday' ? '#DB2777' : '#2563EB');
+        }
+        rosterSheet.getRange(4, 1, rosterRows.length + 1, rHeaders.length).createFilter();
+      }
+
+      rosterSheet.getRange(4, 1, Math.max(1, rosterRows.length) + 1, rHeaders.length)
+        .setBorder(true, true, true, true, true, true, '#CBD5E1', SpreadsheetApp.BorderStyle.SOLID);
+      rosterSheet.setFrozenRows(4);
+      for (var m = 1; m <= rHeaders.length; m++) {
+        rosterSheet.autoResizeColumn(m);
+        rosterSheet.setColumnWidth(m, Math.max(rosterSheet.getColumnWidth(m) + 22, m === 3 ? 220 : 105));
+      }
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({
+      ok: true,
+      url: ss.getUrl(),
+      id: ss.getId(),
+      title: title
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      ok: false,
+      error: String(err && err.message ? err.message : err)
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+  }
+
+  // Build richly styled HTML tables specifically for Google Sheets clipboard paste (preserves colors, borders, bold, alignment!)
+  buildProfessionalGoogleSheetsHtml(summary, options = {}) {
+    const includeStudentList = options.includeStudentList !== false;
+    const title = 'សៀវភៅបញ្ជីឈ្មោះសិស្ស';
+    const todayStr = new Date().toISOString().split('T')[0];
+    const branchLabel = summary.filters.branch === 'all' ? 'All Branches' : summary.filters.branch;
+    const dayLabel = summary.filters.day === 'all' ? 'All Days' : summary.filters.day;
+
+    const esc = (v) => String(v === null || v === undefined ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const levelThemes = {
+      'Level 01': { bg: '#E0E7FF', fg: '#3730A3' },
+      'Level 02': { bg: '#CCFBF1', fg: '#0F766E' },
+      'Level 03': { bg: '#ECFCCB', fg: '#3F6212' },
+      'Level 04': { bg: '#FFE4E6', fg: '#BE123C' },
+      'Level 05': { bg: '#FAE8FF', fg: '#86198F' },
+      'Level 06': { bg: '#FFEDD5', fg: '#9A3412' },
+      'AI': { bg: '#DCFCE7', fg: '#15803D' },
+      '3D': { bg: '#E0F2FE', fg: '#0369A1' },
+      'HTML': { bg: '#F3E8FF', fg: '#7E22CE' },
+      'Python': { bg: '#FEF3C7', fg: '#B45309' }
+    };
+
+    const summaryCols = 5 + summary.branches.length;
+    const totalCols = Math.max(summaryCols, includeStudentList ? 8 : summaryCols);
+    const padCols = (n) => n > 0 ? `<td colspan="${n}" style="border:none;"></td>` : '';
+
+    const summaryRowsHtml = summary.categories.map((cat, idx) => {
+      const theme = levelThemes[cat.label] || { bg: '#F1F5F9', fg: '#334155' };
+      const rowBg = idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
+      const branchTds = summary.branches.map(b => {
+        const val = cat.byBranch[b] || 0;
+        return `<td style="background:${rowBg}; border:1px solid #CBD5E1; text-align:center; padding:6px 10px; font-weight:${val > 0 ? 'bold' : 'normal'}; color:${val > 0 ? '#0F172A' : '#94A3B8'};">${val}</td>`;
+      }).join('');
+      return `<tr>
+        <td style="background:${theme.bg}; color:${theme.fg}; font-weight:bold; border:1px solid #CBD5E1; padding:6px 12px; text-align:left;">${esc(cat.label)}</td>
+        <td style="background:${rowBg}; color:#0F172A; font-weight:bold; font-size:11pt; border:1px solid #CBD5E1; padding:6px 10px; text-align:center;">${cat.count}</td>
+        <td style="background:${rowBg}; color:#334155; font-weight:bold; border:1px solid #CBD5E1; padding:6px 10px; text-align:center;">${cat.percentage}%</td>
+        <td style="background:${rowBg}; color:#2563EB; font-weight:bold; border:1px solid #CBD5E1; padding:6px 10px; text-align:center;">${cat.saturdayCount}</td>
+        <td style="background:${rowBg}; color:#DB2777; font-weight:bold; border:1px solid #CBD5E1; padding:6px 10px; text-align:center;">${cat.sundayCount}</td>
+        ${branchTds}
+        ${padCols(totalCols - summaryCols)}
+      </tr>`;
+    }).join('');
+
+    const totalBranchTds = summary.branches.map(b =>
+      `<td style="background:#D1FAE5; color:#064E3B; font-weight:bold; border:1px solid #059669; padding:8px 10px; text-align:center;">${summary.totalsByBranch[b] || 0}</td>`
+    ).join('');
+
+    let rosterSectionHtml = '';
+    if (includeStudentList) {
+      const orderedStudents = [];
+      summary.categories.forEach(cat => {
+        cat.students.forEach(s => orderedStudents.push({ student: s, normalizedLevel: cat.label }));
+      });
+      const rosterRowsHtml = orderedStudents.map((entry, idx) => {
+        const s = entry.student;
+        const theme = levelThemes[entry.normalizedLevel] || { bg: '#F1F5F9', fg: '#334155' };
+        const rowBg = idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
+        return `<tr>
+          <td style="background:${rowBg}; border:1px solid #CBD5E1; padding:6px 8px; text-align:center; color:#475569;">${idx + 1}</td>
+          <td style="background:${rowBg}; border:1px solid #CBD5E1; padding:6px 10px; text-align:center; font-weight:bold; color:#2563EB;">${esc(s.id || '')}</td>
+          <td style="background:${rowBg}; border:1px solid #CBD5E1; padding:6px 12px; text-align:left; font-weight:bold; color:#0F172A;">${esc(s.name || '')}</td>
+          <td style="background:${theme.bg}; color:${theme.fg}; border:1px solid #CBD5E1; padding:6px 10px; text-align:center; font-weight:bold;">${esc(entry.normalizedLevel)}</td>
+          <td style="background:${rowBg}; border:1px solid #CBD5E1; padding:6px 10px; text-align:center; color:#1E293B;">${esc(s.branch || 'Funmall')}</td>
+          <td style="background:${rowBg}; border:1px solid #CBD5E1; padding:6px 10px; text-align:center; font-weight:bold; color:${(s.department || 'Saturday') === 'Sunday' ? '#DB2777' : '#2563EB'};">${esc(s.department || 'Saturday')}</td>
+          <td style="background:${rowBg}; border:1px solid #CBD5E1; padding:6px 10px; text-align:center; color:#334155;">${esc(s.session || 'Session 1')}</td>
+          <td style="background:${rowBg}; border:1px solid #CBD5E1; padding:6px 10px; text-align:left; color:#475569;">${esc(s.email || '')}</td>
+          ${padCols(totalCols - 8)}
+        </tr>`;
+      }).join('');
+
+      rosterSectionHtml = `
+        <tr><td colspan="${totalCols}" style="height:14px; border:none;"></td></tr>
+        <tr>
+          <td colspan="${totalCols}" style="background:#0F172A; color:#FFFFFF; font-weight:bold; font-size:13pt; padding:10px 14px; text-align:left;">
+            ${title} • បញ្ជីឈ្មោះសិស្សលម្អិត (DETAILED STUDENT LIST)
+          </td>
+        </tr>
+        <tr>
+          <th style="background:#1E293B; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 8px; text-align:center;">No.</th>
+          <th style="background:#1E293B; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">Student ID</th>
+          <th style="background:#1E293B; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 12px; text-align:left;">Student Name</th>
+          <th style="background:#1E293B; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">Level / Program</th>
+          <th style="background:#1E293B; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">Branch</th>
+          <th style="background:#1E293B; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">Schedule Day</th>
+          <th style="background:#1E293B; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">Session</th>
+          <th style="background:#1E293B; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:left;">Email</th>
+          ${padCols(totalCols - 8)}
+        </tr>
+        ${rosterRowsHtml}
+      `;
+    }
+
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>
+      <table style="border-collapse:collapse; font-family:Arial, 'Noto Sans Khmer', sans-serif; font-size:10pt;">
+        <tr>
+          <td colspan="${totalCols}" style="background:#064E3B; color:#FFFFFF; font-weight:bold; font-size:15pt; padding:12px 14px; text-align:left;">
+            ${title} • AAA ROBOTICS ACADEMY
+          </td>
+        </tr>
+        <tr>
+          <td colspan="${totalCols}" style="background:#ECFDF5; color:#065F46; font-weight:bold; font-size:10pt; padding:7px 14px; text-align:left; border-bottom:2px solid #059669;">
+            Export Date: ${esc(todayStr)} &nbsp;|&nbsp; Branch: ${esc(branchLabel)} &nbsp;|&nbsp; Schedule: ${esc(dayLabel)} &nbsp;|&nbsp; Total Students: ${summary.totalStudents}
+          </td>
+        </tr>
+        <tr><td colspan="${totalCols}" style="height:10px; border:none;"></td></tr>
+        <tr>
+          <th style="background:#0F172A; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 12px; text-align:left;">Level / Program</th>
+          <th style="background:#0F172A; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">Total Students</th>
+          <th style="background:#0F172A; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">Share (%)</th>
+          <th style="background:#0F172A; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">Saturday</th>
+          <th style="background:#0F172A; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">Sunday</th>
+          ${summary.branches.map(b => `<th style="background:#0F172A; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">${esc(b)}</th>`).join('')}
+          ${padCols(totalCols - summaryCols)}
+        </tr>
+        ${summaryRowsHtml}
+        <tr>
+          <td style="background:#D1FAE5; color:#064E3B; font-weight:bold; font-size:11pt; border:1px solid #059669; padding:8px 12px; text-align:left;">TOTAL ENROLLED</td>
+          <td style="background:#D1FAE5; color:#064E3B; font-weight:bold; font-size:11pt; border:1px solid #059669; padding:8px 10px; text-align:center;">${summary.totalStudents}</td>
+          <td style="background:#D1FAE5; color:#064E3B; font-weight:bold; font-size:11pt; border:1px solid #059669; padding:8px 10px; text-align:center;">${summary.totalStudents > 0 ? '100%' : '0%'}</td>
+          <td style="background:#D1FAE5; color:#1D4ED8; font-weight:bold; font-size:11pt; border:1px solid #059669; padding:8px 10px; text-align:center;">${summary.totalSaturday}</td>
+          <td style="background:#D1FAE5; color:#BE185D; font-weight:bold; font-size:11pt; border:1px solid #059669; padding:8px 10px; text-align:center;">${summary.totalSunday}</td>
+          ${totalBranchTds}
+          ${padCols(totalCols - summaryCols)}
+        </tr>
+        ${rosterSectionHtml}
+      </table>
+    </body></html>`;
+  }
+
+  // Pure Google Sheets Export Function (NO Excel):
+  // 1) If Google Apps Script Web App URL is configured -> directly creates a styled live Google Sheet named "សៀវភៅបញ្ជីឈ្មោះសិស្ស" & opens it!
+  // 2) Otherwise -> copies richly styled HTML table to clipboard (keeps all colors/fonts/borders when pasted into Google Sheets) & opens Google Sheets!
+  async exportStudentLevelCountGoogleSheet(options = {}) {
+    const mode = options.mode || 'google_sheets'; // 'google_sheets' | 'copy'
+    const title = 'សៀវភៅបញ្ជីឈ្មោះសិស្ស';
+    const summary = this.getStudentLevelSummary({
+      branch: options.branch || 'all',
+      day: options.day || 'all'
+    });
+    const includeStudentList = options.includeStudentList !== false;
+    const rows = this.buildStudentLevelSheetRows(summary, { includeStudentList });
+    const { tsv } = this.serializeSheetRows(rows);
+    const richHtml = this.buildProfessionalGoogleSheetsHtml(summary, { includeStudentList });
+
+    const copyRichToClipboard = async () => {
+      // Method A: Modern Async Clipboard API with BOTH text/html (preserves all colors & styles in Google Sheets!) and text/plain
+      try {
+        if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined') {
+          const item = new ClipboardItem({
+            'text/html': new Blob([richHtml], { type: 'text/html' }),
+            'text/plain': new Blob([tsv], { type: 'text/plain' })
+          });
+          await navigator.clipboard.write([item]);
+          return { copied: true, rich: true };
+        }
+      } catch (e) {
+        console.warn('Rich ClipboardItem fallback:', e);
+      }
+
+      // Method B: Offscreen rich HTML selection copy (keeps styling in Google Sheets!)
+      try {
+        const holder = document.createElement('div');
+        holder.innerHTML = richHtml;
+        holder.style.position = 'fixed';
+        holder.style.left = '-99999px';
+        holder.style.top = '0';
+        holder.style.opacity = '0';
+        document.body.appendChild(holder);
+        const range = document.createRange();
+        range.selectNodeContents(holder);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        const ok = document.execCommand('copy');
+        sel.removeAllRanges();
+        document.body.removeChild(holder);
+        if (ok) return { copied: true, rich: true };
+      } catch (e) {
+        console.warn('Rich HTML execCommand fallback:', e);
+      }
+
+      // Method C: Plain TSV fallback
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(tsv);
+          return { copied: true, rich: false };
+        }
+      } catch (e) {
+        return { copied: false, rich: false };
+      }
+      return { copied: false, rich: false };
+    };
+
+    if (mode === 'copy') {
+      const clip = await copyRichToClipboard();
+      return {
+        success: true,
+        mode,
+        method: 'rich_clipboard',
+        title,
+        summary,
+        clipboardCopied: clip.copied,
+        richHtmlCopied: clip.rich,
+        openedGoogleSheets: false
+      };
+    }
+
+    // Check if user configured Google Apps Script Web App URL for 1-click direct live Google Sheet creation
+    const gsSettings = this.getGoogleSheetsSettings();
+    const webAppUrl = (options.webAppUrl || (gsSettings && gsSettings.webAppUrl) || '').trim();
+
+    const liveSheetUrl = (options.liveSheetUrl || (gsSettings && gsSettings.liveSheetUrl) || 'https://docs.google.com/spreadsheets/d/1K_AxtJONIaWeAPgnKGD2BgsUt5PwCviSguJAa1ckdmw/edit').trim();
+
+    if (webAppUrl && /^https:\/\/script\.google\.com\/macros\/s\//i.test(webAppUrl)) {
+      // Open tab synchronously inside click gesture so popup blocker allows it
+      const sheetWin = window.open('', '_blank');
+      if (sheetWin && sheetWin.document) {
+        sheetWin.document.write(
+          `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title></head>` +
+          `<body style="margin:0; font-family:Inter,Arial,sans-serif; background:#0f172a; color:#f8fafc; display:flex; align-items:center; justify-content:center; min-height:100vh;">` +
+          `<div style="text-align:center; padding:2rem; background:#1e293b; border-radius:16px; border:1px solid #334155; max-width:420px;">` +
+          `<div style="font-size:2rem; margin-bottom:0.75rem;">📊</div>` +
+          `<h2 style="margin:0 0 0.5rem 0; color:#34d399;">Creating Google Sheet...</h2>` +
+          `<p style="margin:0; color:#cbd5e1; font-size:0.95rem;">Building <strong>${title}</strong> with ${summary.totalStudents} students and executive formatting...</p>` +
+          `</div></body></html>`
+        );
+      }
+
+      try {
+        const res = await fetch(webAppUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            title,
+            dateStr: new Date().toISOString().split('T')[0],
+            includeStudentList,
+            summary
+          })
+        });
+        const data = await res.json();
+        if (data && data.ok && data.url) {
+          if (sheetWin) {
+            sheetWin.location.href = data.url;
+          } else {
+            window.open(data.url, '_blank', 'noopener');
+          }
+          return {
+            success: true,
+            mode,
+            method: 'google_apps_script',
+            title,
+            sheetUrl: data.url,
+            summary,
+            openedGoogleSheets: true
+          };
+        } else {
+          if (sheetWin) sheetWin.close();
+          throw new Error((data && data.error) || 'Apps Script did not return a sheet URL');
+        }
+      } catch (err) {
+        console.error('[Google Sheets Apps Script Error]', err);
+        if (sheetWin && !sheetWin.closed) sheetWin.close();
+        // Gracefully fall back to live pre-designed Google Sheet
+        const win = window.open(liveSheetUrl, '_blank', 'noopener');
+        const clip = await copyRichToClipboard();
+        return {
+          success: true,
+          mode,
+          method: 'live_google_sheet',
+          sheetUrl: liveSheetUrl,
+          error: err.message,
+          title,
+          summary,
+          clipboardCopied: clip.copied,
+          richHtmlCopied: clip.rich,
+          openedGoogleSheets: Boolean(win)
+        };
+      }
+    }
+
+    // Open live pre-designed Google Sheet (សៀវភៅបញ្ជីឈ្មោះសិស្ស with Level 01-06, 3D, AI, HTML, formulas & chart)
+    const win = window.open(liveSheetUrl, '_blank', 'noopener');
+    const clip = await copyRichToClipboard();
+    return {
+      success: true,
+      mode,
+      method: 'live_google_sheet',
+      sheetUrl: liveSheetUrl,
+      title,
+      summary,
+      clipboardCopied: clip.copied,
+      richHtmlCopied: clip.rich,
+      openedGoogleSheets: Boolean(win)
+    };
+  }
+
+  // Telegram Bot Settings Management
+  getTelegramSettings() {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        return parsed.telegram || { enabled: false, botToken: '', chatId: '' };
+      }
+    } catch (e) {
+      console.error('Error loading Telegram settings:', e);
+    }
+    return { enabled: false, botToken: '', chatId: '' };
+  }
+
+  saveTelegramSettings(telegramSettings) {
+    try {
+      let settings = {};
+      const stored = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+      if (stored) {
+        settings = JSON.parse(stored) || {};
+      }
+      settings.telegram = telegramSettings;
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+      return { success: true };
+    } catch (e) {
+      console.error('Error saving Telegram settings:', e);
+      return { success: false, error: e.message };
+    }
+  }
+
+  // Full Backup & System Sync (Sync data across VS Code Live Server and file:/// origins)
+  exportFullBackupJSON() {
+    const backupData = {
+      version: '2.0',
+      timestamp: new Date().toISOString(),
+      students: this.getStudents(),
+      logs: this.getLogs(),
+      deletedStudents: this.getDeletedStudents(),
+      settings: JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS)) || {},
+      matrix: JSON.parse(localStorage.getItem('face_attendance_11week')) || {}
+    };
+
+    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(backupData, null, 2));
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute('href', dataStr);
+    downloadAnchor.setAttribute('download', `Robotics_Attendance_FullBackup_${new Date().toISOString().split('T')[0]}.json`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+  }
+
+  importFullBackupJSON(jsonData) {
+    try {
+      const parsed = typeof jsonData === 'string' ? JSON.parse(jsonData) : jsonData;
+      if (!parsed || (!parsed.students && !parsed.logs)) {
+        return { success: false, reason: 'Invalid backup JSON file format' };
+      }
+
+      if (parsed.students && Array.isArray(parsed.students)) {
+        localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(parsed.students));
+      }
+      if (parsed.logs && Array.isArray(parsed.logs)) {
+        localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(parsed.logs));
+      }
+      if (parsed.deletedStudents && Array.isArray(parsed.deletedStudents)) {
+        localStorage.setItem(STORAGE_KEYS.TRASH, JSON.stringify(parsed.deletedStudents));
+      }
+      if (parsed.settings && typeof parsed.settings === 'object') {
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(parsed.settings));
+      }
+      if (parsed.matrix && typeof parsed.matrix === 'object') {
+        localStorage.setItem('face_attendance_11week', JSON.stringify(parsed.matrix));
+      }
+
+      return { success: true };
+    } catch (e) {
+      return { success: false, reason: e.message };
+    }
+  }
+
+  // Calculate Term Week from Start Date to Real Calendar Date
+  calculateCurrentWeek(startDateStr, totalWeeks = 11, targetDate = new Date()) {
+    if (!startDateStr) return 1;
+    const parts = startDateStr.split('-').map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return 1;
+
+    const start = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0);
+    const now = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 0, 0, 0, 0);
+
+    const diffMs = now.getTime() - start.getTime();
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+    if (diffDays < 0) {
+      return 1; // Term has not started yet
+    }
+
+    // 7 days per academic week (Day 0-6 = Week 1, Day 7-13 = Week 2, etc.)
+    const week = Math.floor(diffDays / 7) + 1;
+    const maxWeeks = totalWeeks || 11;
+    return Math.min(Math.max(1, week), maxWeeks);
+  }
+
+  // Get date range label for a given week number
+  getWeekDateRange(startDateStr, weekNum = 1) {
+    if (!startDateStr) return null;
+    const parts = startDateStr.split('-').map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return null;
+
+    const pad = n => String(n).padStart(2, '0');
+    const fmtIso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const fmt = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+    const start = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0);
+    const weekStart = new Date(start);
+    weekStart.setDate(start.getDate() + (weekNum - 1) * 7);
+
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekStart.getDate() + 6);
+
+    return {
+      startDate: fmtIso(weekStart),
+      endDate: fmtIso(weekEnd),
+      label: `${fmt(weekStart)} – ${fmt(weekEnd)}`
+    };
+  }
+
+  // Academic Term Control Management - Real-Date Synced
+  getTermControl() {
+    try {
+      const defaultTerm = {
+        currentTerm: 'Term 1 (2026 - AI & Robotics)',
+        currentWeek: 1,
+        totalWeeks: 11,
+        startDate: '2026-08-01',
+        endDate: '2026-10-18',
+        gracePeriodMins: 15,
+        status: 'active',
+        autoAbsentEnabled: true,
+        sessionTimes: {
+          saturday: '08:30 AM - 05:00 PM',
+          sunday: '08:30 AM - 05:00 PM'
+        },
+        termsList: [
+          { id: 'TERM-1', name: 'Term 1 (2026 - AI & Robotics)', startDate: '2026-08-01', endDate: '2026-10-18', weeks: 11, status: 'active', gracePeriodMins: 15 },
+          { id: 'TERM-2', name: 'Term 2 (2026 - Advanced Automation)', startDate: '2026-10-25', endDate: '2027-01-10', weeks: 11, status: 'upcoming', gracePeriodMins: 15 }
+        ]
+      };
+      const data = JSON.parse(localStorage.getItem(STORAGE_KEYS.TERM_CONTROL)) || defaultTerm;
+
+      // Always calculate currentWeek dynamically from real calendar date
+      if (data && data.startDate) {
+        const baseWeek = this.calculateCurrentWeek(data.startDate, data.totalWeeks);
+        const offset = (typeof data.manualWeekOffset === 'number') ? data.manualWeekOffset : 0;
+        const maxWeeks = data.totalWeeks || 11;
+        data.currentWeek = Math.min(Math.max(1, baseWeek + offset), maxWeeks);
+        data.currentWeekRange = this.getWeekDateRange(data.startDate, data.currentWeek);
+      }
+      return data;
+    } catch (e) {
+      const fallback = {
+        currentTerm: 'Term 1 (2026 - AI & Robotics)',
+        currentWeek: 1,
+        totalWeeks: 11,
+        startDate: '2026-08-01',
+        endDate: '2026-10-18',
+        gracePeriodMins: 15,
+        status: 'active',
+        termsList: []
+      };
+      if (fallback.startDate) {
+        fallback.currentWeek = this.calculateCurrentWeek(fallback.startDate, fallback.totalWeeks);
+        fallback.currentWeekRange = this.getWeekDateRange(fallback.startDate, fallback.currentWeek);
+      }
+      return fallback;
+    }
+  }
+
+  saveTermControl(termData) {
+    const existing = this.getTermControl();
+    const updated = { ...existing, ...termData };
+    localStorage.setItem(STORAGE_KEYS.TERM_CONTROL, JSON.stringify(updated));
+    return updated;
+  }
+
+  advanceTermWeek() {
+    const current = this.getTermControl();
+    if (current.currentWeek < current.totalWeeks) {
+      current.manualWeekOffset = (current.manualWeekOffset || 0) + 1;
+      this.saveTermControl(current);
+      return { success: true, week: current.currentWeek };
+    }
+    return { success: false, reason: 'Already at final week of term.' };
+  }
+
+  syncTermWeekWithRealDate() {
+    const current = this.getTermControl();
+    current.manualWeekOffset = 0;
+    current.currentWeek = this.calculateCurrentWeek(current.startDate, current.totalWeeks);
+    this.saveTermControl(current);
+    return { success: true, week: current.currentWeek };
+  }
+
+  setActiveTerm(termId) {
+    const current = this.getTermControl();
+    if (current.termsList) {
+      const selected = current.termsList.find(t => t.id === termId || t.name === termId);
+      if (selected) {
+        current.currentTerm = selected.name;
+        current.startDate = selected.startDate;
+        current.endDate = selected.endDate;
+        current.totalWeeks = selected.weeks || 11;
+        current.manualWeekOffset = 0;
+        current.currentWeek = this.calculateCurrentWeek(selected.startDate, selected.weeks || 11);
+        current.status = 'active';
+        current.termsList = current.termsList.map(t => ({
+          ...t,
+          status: (t.id === termId || t.name === termId) ? 'active' : 'completed'
+        }));
+        this.saveTermControl(current);
+        return { success: true, term: selected };
+      }
+    }
+    return { success: false, reason: 'Term not found.' };
+  }
+
+  // Examinations & Assessments Management (Final Exam Only)
+  getExams() {
+    try {
+      const defaultExams = [
+        {
+          id: 'EXAM-002',
+          name: 'Final Robotics Hardware & Sensor Exam',
+          targetBranch: 'all',
+          targetClass: 'all',
+          date: '2026-10-10',
+          maxScore: 100,
+          type: 'Final Evaluation',
+          grades: {
+            'STU-001': { score: 95, grade: 'A+', remarks: 'Top performance in AI vision model training.' },
+            'STU-002': { score: 90, grade: 'A', remarks: 'Excellent robotic build.' },
+            'STU-003': { score: 85, grade: 'A', remarks: 'Good project presentation.' },
+            'STU-004': { score: 96, grade: 'A+', remarks: 'Outstanding Python code.' }
+          }
+        }
+      ];
+
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.EXAMS));
+      if (stored && Array.isArray(stored)) {
+        // Exclude any mid-term exam so we have final exams only
+        const filtered = stored.filter(e => e.id !== 'EXAM-001' && !e.name.toLowerCase().includes('mid-term'));
+        if (filtered.length !== stored.length) {
+          localStorage.setItem(STORAGE_KEYS.EXAMS, JSON.stringify(filtered));
+          if (window.firebaseClient && typeof window.firebaseClient.deleteExam === 'function') {
+            window.firebaseClient.deleteExam('EXAM-001');
+          }
+        }
+        return filtered.length > 0 ? filtered : defaultExams;
+      }
+      return defaultExams;
+    } catch (e) {
+      return [];
+    }
+  }
+
+  saveExam(examData) {
+    let exams = this.getExams();
+    const existingIdx = exams.findIndex(e => e.id === examData.id);
+    if (existingIdx >= 0) {
+      exams[existingIdx] = { ...exams[existingIdx], ...examData };
+    } else {
+      exams.unshift(examData);
+    }
+    localStorage.setItem(STORAGE_KEYS.EXAMS, JSON.stringify(exams));
+    if (window.firebaseClient && typeof window.firebaseClient.saveExam === 'function') {
+      window.firebaseClient.saveExam(examData);
+    }
+    return examData;
+  }
+
+  deleteExam(examId) {
+    if (!examId) return false;
+    let exams = this.getExams();
+    exams = exams.filter(e => e.id !== examId);
+    localStorage.setItem(STORAGE_KEYS.EXAMS, JSON.stringify(exams));
+    if (window.firebaseClient && typeof window.firebaseClient.deleteExam === 'function') {
+      window.firebaseClient.deleteExam(examId);
+    }
+    return true;
+  }
+
+  saveGrades(examId, gradesMap) {
+    let exams = this.getExams();
+    const exam = exams.find(e => e.id === examId);
+    if (exam) {
+      exam.grades = { ...(exam.grades || {}), ...gradesMap };
+      localStorage.setItem(STORAGE_KEYS.EXAMS, JSON.stringify(exams));
+      if (window.firebaseClient && typeof window.firebaseClient.saveGrades === 'function') {
+        window.firebaseClient.saveGrades(examId, exam.grades);
+      }
+      return { success: true, exam };
+    }
+    return { success: false, reason: 'Exam not found.' };
+  }
+
+  // Course Curriculum & 11-Session Lesson Management
+  getCourses() {
+    const defaultCourses = {
+      levels: [
+        {
+          id: 'level-1',
+          levelNumber: 1,
+          name: 'Level 1: Foundations of Robotics & Coding',
+          description: 'Introductory mechanics, electronics, block programming, and sensor basics.',
+          sessions: [
+            { session: 1, title: 'Welcome & Introduction to Robotics', link: 'https://www.canva.com', notes: 'Introductory presentation slides' },
+            { session: 2, title: 'Electronic Components & Circuits', link: '', notes: '' },
+            { session: 3, title: 'Sensors & Input Signals', link: '', notes: '' },
+            { session: 4, title: 'Motors & Actuators Mechanism', link: '', notes: '' },
+            { session: 5, title: 'Block-Based Programming Basics', link: '', notes: '' },
+            { session: 6, title: 'Logic Control & Conditionals', link: '', notes: '' },
+            { session: 7, title: 'Loops & Repeat Automation', link: '', notes: '' },
+            { session: 8, title: 'Robotics Obstacle Detection', link: '', notes: '' },
+            { session: 9, title: 'Line Tracking Bot Assembly', link: '', notes: '' },
+            { session: 10, title: 'Troubleshooting & Code Optimization', link: '', notes: '' },
+            { session: 11, title: 'Final Project Showcase & Certificate', link: '', notes: '' }
+          ]
+        },
+        {
+          id: 'level-2',
+          levelNumber: 2,
+          name: 'Level 2: Microcontrollers & Sensor Systems',
+          description: 'Arduino microcontrollers, sensor integration, and C++ algorithm development.',
+          sessions: [
+            { session: 1, title: 'Microcontroller Architecture & Arduino Setup', link: '', notes: '' },
+            { session: 2, title: 'Digital & Analog Pin Operations', link: '', notes: '' },
+            { session: 3, title: 'Ultrasonic & Infrared Sensor Integration', link: '', notes: '' },
+            { session: 4, title: 'PWM Motor Driver & Speed Control', link: '', notes: '' },
+            { session: 5, title: 'Serial Monitor & Debugging Techniques', link: '', notes: '' },
+            { session: 6, title: 'State Machines & Complex Decision Trees', link: '', notes: '' },
+            { session: 7, title: 'Bluetooth & Wireless Robotics Control', link: '', notes: '' },
+            { session: 8, title: 'Multi-Sensor Data Fusion', link: '', notes: '' },
+            { session: 9, title: 'Autonomous Navigation Algorithms', link: '', notes: '' },
+            { session: 10, title: 'System Integration & Stress Testing', link: '', notes: '' },
+            { session: 11, title: 'Autonomous Robot Competition & Demo', link: '', notes: '' }
+          ]
+        }
+      ]
+    };
+
+    try {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.COURSES));
+      if (stored && stored.levels && Array.isArray(stored.levels) && stored.levels.length > 0) {
+        // Guarantee each level has exactly 11 sessions
+        stored.levels.forEach(lvl => {
+          if (!lvl.sessions || !Array.isArray(lvl.sessions) || lvl.sessions.length < 11) {
+            const existing = lvl.sessions || [];
+            const completeSessions = [];
+            for (let i = 1; i <= 11; i++) {
+              const found = existing.find(s => s.session === i);
+              completeSessions.push(found || { session: i, title: `Session ${i} Lesson`, link: '', notes: '' });
+            }
+            lvl.sessions = completeSessions;
+          }
+        });
+        return stored;
+      }
+      return defaultCourses;
+    } catch (e) {
+      return defaultCourses;
+    }
+  }
+
+  saveCourses(coursesData) {
+    if (!coursesData || !coursesData.levels) return;
+    localStorage.setItem(STORAGE_KEYS.COURSES, JSON.stringify(coursesData));
+    if (window.firebaseClient) {
+      if (typeof window.firebaseClient.saveCourses === 'function') {
+        window.firebaseClient.saveCourses(coursesData);
+      } else if (window.firebaseClient.db) {
+        try {
+          window.firebaseClient.db.ref('courses').set(coursesData);
+        } catch (e) { }
+      }
+    }
+    return coursesData;
+  }
+
+  // Pull latest course levels from cloud (Cloud Firestore, RTDB admin_profile/courses, or REST API)
+  async syncCoursesFromCloud() {
+    const local = this.getCourses();
+    const localCount = (local && local.levels) ? local.levels.length : 0;
+    let cloudData = null;
+
+    // 1. Primary: Try Cloud Firestore (bypasses RTDB rule limits)
+    if (window.firebaseClient && window.firebaseClient.firestore) {
+      try {
+        const doc = await window.firebaseClient.firestore.collection('courses').doc('curriculum').get();
+        if (doc.exists) {
+          const fsData = doc.data();
+          if (fsData && Array.isArray(fsData.levels) && fsData.levels.length > 0) {
+            cloudData = fsData;
+            console.log(`[Storage] Pulled ${fsData.levels.length} levels from Cloud Firestore.`);
+          }
+        }
+      } catch (fErr) {
+        console.warn('[Storage] Firestore courses fetch notice:', fErr.message);
+      }
+    }
+
+    // 2. Secondary: Try Firebase RTDB under admin_profile/courses
+    if (!cloudData && window.firebaseClient && window.firebaseClient.db) {
+      try {
+        const snap = await window.firebaseClient.db.ref('admin_profile/courses').once('value');
+        const data = snap.val();
+        if (data && Array.isArray(data.levels) && data.levels.length > 0) {
+          cloudData = data;
+          console.log(`[Storage] Pulled ${data.levels.length} levels from RTDB admin_profile/courses.`);
+        }
+      } catch (pErr) { }
+    }
+
+    // 3. Tertiary: Try root /courses
+    if (!cloudData && window.firebaseClient && window.firebaseClient.db) {
+      try {
+        const snap = await window.firebaseClient.db.ref('courses').once('value');
+        const data = snap.val();
+        if (data && Array.isArray(data.levels) && data.levels.length > 0) {
+          cloudData = data;
+        }
+      } catch (cErr) { }
+    }
+
+    // 4. Quaternary: Try REST API
+    if (!cloudData) {
+      try {
+        const apiBase = (typeof window !== 'undefined' && window.location.origin.includes('http'))
+          ? `${window.location.origin}/api`
+          : 'http://localhost:5000/api';
+        const res = await fetch(`${apiBase}/courses`);
+        if (res.ok) {
+          const apiData = await res.json();
+          if (apiData && Array.isArray(apiData.levels) && apiData.levels.length > 0) {
+            cloudData = apiData;
+          }
+        }
+      } catch (aErr) { }
+    }
+
+    // Intelligent Reconciliation:
+    if (cloudData && Array.isArray(cloudData.levels)) {
+      const cloudCount = cloudData.levels.length;
+
+      if (cloudCount > localCount) {
+        // Cloud has MORE levels (e.g. computer uploaded 9 levels, phone had 3) -> Adopt cloud!
+        console.log(`[Storage] Adopting ${cloudCount} levels from Cloud (Local has ${localCount}).`);
+        localStorage.setItem(STORAGE_KEYS.COURSES, JSON.stringify(cloudData));
+        if (window.app && typeof window.app.onRealtimeSync === 'function') {
+          window.app.onRealtimeSync('courses', cloudData);
+        }
+        return cloudData;
+      } else if (localCount > cloudCount) {
+        // Local has MORE levels (e.g. computer created 9 levels, cloud only had 2 or 3) -> Upload local to cloud!
+        console.log(`[Storage] Uploading ${localCount} local levels to Cloud (Cloud only had ${cloudCount}).`);
+        this.saveCourses(local);
+        return local;
+      } else {
+        // Equal count: check if local has newer links
+        const hasLocalCustomLinks = local.levels.some(l => l.sessions?.some(s => s.link));
+        const hasCloudCustomLinks = cloudData.levels.some(l => l.sessions?.some(s => s.link));
+        if (hasLocalCustomLinks && !hasCloudCustomLinks) {
+          this.saveCourses(local);
+          return local;
+        } else {
+          localStorage.setItem(STORAGE_KEYS.COURSES, JSON.stringify(cloudData));
+          return cloudData;
+        }
+      }
+    } else {
+      // Cloud is empty, push local if it has levels
+      if (localCount > 0) {
+        this.saveCourses(local);
+      }
+      return local;
+    }
+  }
+
+  updateCourseLevel(levelId, updatedData) {
+    const data = this.getCourses();
+    const lvlIdx = data.levels.findIndex(l => l.id === levelId);
+    if (lvlIdx >= 0) {
+      data.levels[lvlIdx] = { ...data.levels[lvlIdx], ...updatedData };
+      this.saveCourses(data);
+      return { success: true, level: data.levels[lvlIdx] };
+    }
+    return { success: false, reason: 'Level not found' };
+  }
+
+  addCourseLevel(levelData) {
+    const data = this.getCourses();
+    const nextNum = data.levels.length + 1;
+    const newId = levelData.id || `level-${nextNum}`;
+
+    // Automatically generate 11 sessions for the new level
+    const sessions = [];
+    for (let i = 1; i <= 11; i++) {
+      sessions.push({
+        session: i,
+        title: `Session ${i} Lesson`,
+        link: '',
+        notes: ''
+      });
+    }
+
+    const newLevel = {
+      id: newId,
+      levelNumber: nextNum,
+      name: levelData.name || `Level ${nextNum}: Advanced Robotics & AI`,
+      description: levelData.description || 'Specialized curriculum and hands-on projects.',
+      sessions: sessions
+    };
+
+    data.levels.push(newLevel);
+    this.saveCourses(data);
+    return { success: true, level: newLevel };
+  }
+
+  deleteCourseLevel(levelId) {
+    const data = this.getCourses();
+    if (data.levels.length <= 1) {
+      return { success: false, reason: 'Cannot delete the only remaining level.' };
+    }
+    data.levels = data.levels.filter(l => l.id !== levelId);
+    this.saveCourses(data);
+    return { success: true };
+  }
+
+  // ==========================================================================
+  // CLASS SESSION LOGBOOK MANAGEMENT
+  // ==========================================================================
+
+  getLogbookEntries() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOGBOOK));
+      if (Array.isArray(stored) && stored.length > 0) {
+        return stored;
+      }
+    } catch (e) {
+      console.warn('[Storage] Error reading logbook from localStorage:', e);
+    }
+    // Fallback to default entries and save
+    this.saveLogbookEntries(DEFAULT_LOGBOOK_ENTRIES);
+    return DEFAULT_LOGBOOK_ENTRIES;
+  }
+
+  saveLogbookEntries(entries) {
+    if (!Array.isArray(entries)) entries = [];
+    try {
+      localStorage.setItem(STORAGE_KEYS.LOGBOOK, JSON.stringify(entries));
+    } catch (e) {
+      console.error('[Storage] Error saving logbook to localStorage:', e);
+    }
+
+    // 1. Sync to Backend REST API
+    fetch('/api/logbook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entries)
+    }).catch(err => console.warn('[Storage] Background /api/logbook sync notice:', err.message));
+
+    // 2. Dispatch storage event for front-end listeners
+    window.dispatchEvent(new CustomEvent('logbook-updated', { detail: entries }));
+    return entries;
+  }
+
+  addLogbookEntry(entry) {
+    const entries = this.getLogbookEntries();
+    if (!entry.id) {
+      entry.id = 'log-' + Date.now();
+    }
+    if (!entry.createdAt) {
+      entry.createdAt = new Date().toISOString();
+    }
+    entries.unshift(entry);
+    this.saveLogbookEntries(entries);
+    return { success: true, entry: entry };
+  }
+
+  updateLogbookEntry(id, updatedFields) {
+    const entries = this.getLogbookEntries();
+    const index = entries.findIndex(e => String(e.id) === String(id));
+    if (index === -1) {
+      return { success: false, reason: 'Logbook entry not found.' };
+    }
+    entries[index] = {
+      ...entries[index],
+      ...updatedFields,
+      updatedAt: new Date().toISOString()
+    };
+    this.saveLogbookEntries(entries);
+    return { success: true, entry: entries[index] };
+  }
+
+  deleteLogbookEntry(id) {
+    let entries = this.getLogbookEntries();
+    const initialLen = entries.length;
+    entries = entries.filter(e => String(e.id) !== String(id));
+    if (entries.length === initialLen) {
+      return { success: false, reason: 'Logbook entry not found.' };
+    }
+    this.saveLogbookEntries(entries);
+    return { success: true };
+  }
+
+  async syncLogbookFromCloud() {
+    try {
+      const res = await fetch('/api/logbook');
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          localStorage.setItem(STORAGE_KEYS.LOGBOOK, JSON.stringify(data));
+          return data;
+        }
+      }
+    } catch (e) {
+      console.warn('[Storage] Logbook cloud sync fallback:', e);
+    }
+    return this.getLogbookEntries();
+  }
+
+  // ==========================================================================
+  // INDIVIDUAL STUDENT LOGBOOK (1-Student-by-1-Student)
+  // ==========================================================================
+
+  getAllStudentLogbooks() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.STUDENT_LOGBOOK));
+      if (stored && typeof stored === 'object') {
+        return stored;
+      }
+    } catch (e) {
+      console.warn('[Storage] Error reading student logbook from localStorage:', e);
+    }
+    // Fallback to default seed student logbooks
+    this.saveAllStudentLogbooks(DEFAULT_STUDENT_LOGBOOK);
+    return DEFAULT_STUDENT_LOGBOOK;
+  }
+
+  saveAllStudentLogbooks(data) {
+    if (!data || typeof data !== 'object') data = {};
+    try {
+      localStorage.setItem(STORAGE_KEYS.STUDENT_LOGBOOK, JSON.stringify(data));
+    } catch (e) {
+      console.error('[Storage] Error saving student logbook to localStorage:', e);
+    }
+
+    // Background REST API sync
+    fetch('/api/student-logbook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    }).catch(err => console.warn('[Storage] Background /api/student-logbook sync notice:', err.message));
+
+    window.dispatchEvent(new CustomEvent('student-logbook-updated', { detail: data }));
+    return data;
+  }
+
+  getStudentLogbook(studentId) {
+    if (!studentId) return [];
+    const all = this.getAllStudentLogbooks();
+    const cleanId = String(studentId).trim().toUpperCase();
+    return all[cleanId] || all[studentId] || [];
+  }
+
+  saveStudentLogbook(studentId, sessionsList) {
+    if (!studentId) return { success: false, reason: 'Missing Student ID' };
+    const all = this.getAllStudentLogbooks();
+    const cleanId = String(studentId).trim().toUpperCase();
+    all[cleanId] = Array.isArray(sessionsList) ? sessionsList : [];
+    this.saveAllStudentLogbooks(all);
+    return { success: true, sessions: all[cleanId] };
+  }
+
+  upsertStudentSessionLog(studentId, sessionData) {
+    if (!studentId) return { success: false, reason: 'Missing Student ID' };
+    const sessions = this.getStudentLogbook(studentId);
+    const sessionNum = parseInt(sessionData.sessionNumber, 10) || 1;
+
+    const existingIndex = sessions.findIndex(s => s.sessionNumber === sessionNum);
+    const payload = {
+      sessionNumber: sessionNum,
+      date: sessionData.date || new Date().toISOString().split('T')[0],
+      lessonTopic: sessionData.lessonTopic || `Session ${sessionNum} Lesson`,
+      attendanceStatus: sessionData.attendanceStatus || 'present',
+      rating: parseInt(sessionData.rating, 10) || 5,
+      projectBuilt: sessionData.projectBuilt || '',
+      homeworkStatus: sessionData.homeworkStatus || 'completed',
+      remarks: sessionData.remarks || '',
+      teacher: sessionData.teacher || 'Lead Instructor',
+      updatedAt: new Date().toISOString()
+    };
+
+    if (existingIndex >= 0) {
+      sessions[existingIndex] = { ...sessions[existingIndex], ...payload };
+    } else {
+      sessions.push(payload);
+    }
+
+    // Sort sessions in ascending order (1 to 11)
+    sessions.sort((a, b) => a.sessionNumber - b.sessionNumber);
+
+    this.saveStudentLogbook(studentId, sessions);
+    return { success: true, session: payload };
+  }
+
+  deleteStudentSessionLog(studentId, sessionNumber) {
+    if (!studentId) return { success: false };
+    let sessions = this.getStudentLogbook(studentId);
+    const num = parseInt(sessionNumber, 10);
+    sessions = sessions.filter(s => s.sessionNumber !== num);
+    this.saveStudentLogbook(studentId, sessions);
+    return { success: true };
+  }
+
+  async syncStudentLogbookFromCloud() {
+    try {
+      const res = await fetch('/api/student-logbook');
+      if (res.ok) {
+        const data = await res.json();
+        if (data && typeof data === 'object' && Object.keys(data).length > 0) {
+          localStorage.setItem(STORAGE_KEYS.STUDENT_LOGBOOK, JSON.stringify(data));
+          return data;
+        }
+      }
+    } catch (e) {
+      console.warn('[Storage] Student logbook cloud sync notice:', e);
+    }
+    return this.getAllStudentLogbooks();
+  }
+}
+
+// Default Seed Individual Student Logbooks (1-Student-by-1-Student)
+const DEFAULT_STUDENT_LOGBOOK = {
+  'STU-001': [
+    {
+      sessionNumber: 1,
+      date: '2026-08-08',
+      lessonTopic: 'Welcome & Introduction to Robotics',
+      attendanceStatus: 'present',
+      rating: 5,
+      projectBuilt: 'Robotics Safety Check & Component Identification Kit',
+      homeworkStatus: 'completed',
+      remarks: 'Active participation. Demonstrated strong interest in mechanical engineering concepts.',
+      teacher: 'LUN RAKSA',
+      updatedAt: '2026-08-08T11:00:00.000Z'
+    },
+    {
+      sessionNumber: 2,
+      date: '2026-08-15',
+      lessonTopic: 'Electronic Components & Circuits',
+      attendanceStatus: 'present',
+      rating: 5,
+      projectBuilt: 'Breadboard LED Circuit with Series Resistors',
+      homeworkStatus: 'completed',
+      remarks: 'Understood Ohm\'s Law and breadboard pin connections with zero wiring errors.',
+      teacher: 'ROM PHEAKTRA',
+      updatedAt: '2026-08-15T11:00:00.000Z'
+    },
+    {
+      sessionNumber: 3,
+      date: '2026-08-22',
+      lessonTopic: 'Sensors & Input Signals',
+      attendanceStatus: 'present',
+      rating: 4,
+      projectBuilt: 'Light-Dependent Resistor (LDR) Night-Light Circuit',
+      homeworkStatus: 'completed',
+      remarks: 'Configured analog voltage divider. Needed slight assistance calibrating threshold sensitivity.',
+      teacher: 'LUN RAKSA',
+      updatedAt: '2026-08-22T11:00:00.000Z'
+    },
+    {
+      sessionNumber: 4,
+      date: '2026-08-29',
+      lessonTopic: 'Motors & Actuators Mechanism',
+      attendanceStatus: 'present',
+      rating: 5,
+      projectBuilt: '2-Wheel Drive DC Motor Chassis with H-Bridge Controller',
+      homeworkStatus: 'completed',
+      remarks: 'Outstanding assembly skills! Serey helped peer troubleshoot loose motor bracket.',
+      teacher: 'LUN RAKSA',
+      updatedAt: '2026-08-29T11:00:00.000Z'
+    }
+  ],
+  'STU-002': [
+    {
+      sessionNumber: 1,
+      date: '2026-08-08',
+      lessonTopic: 'Microcontroller Architecture & Arduino Setup',
+      attendanceStatus: 'present',
+      rating: 5,
+      projectBuilt: 'Arduino Uno Setup, IDE Configuration & Blink Algorithm',
+      homeworkStatus: 'completed',
+      remarks: 'Dylan is very quick with coding syntax. Finished sample sketches quickly.',
+      teacher: 'SEAN MONYNEATH',
+      updatedAt: '2026-08-08T11:00:00.000Z'
+    },
+    {
+      sessionNumber: 2,
+      date: '2026-08-15',
+      lessonTopic: 'Digital & Analog Pin Operations',
+      attendanceStatus: 'present',
+      rating: 5,
+      projectBuilt: 'Traffic Light State Machine with 3 Digital LEDs & Pushbutton',
+      homeworkStatus: 'completed',
+      remarks: 'Implemented debounce logic in C++ code independently. Excellent work.',
+      teacher: 'SEAN MONYNEATH',
+      updatedAt: '2026-08-15T11:00:00.000Z'
+    },
+    {
+      sessionNumber: 3,
+      date: '2026-08-22',
+      lessonTopic: 'Ultrasonic & Infrared Sensor Integration',
+      attendanceStatus: 'present',
+      rating: 5,
+      projectBuilt: 'Proximity Warning System with HC-SR04 & Piezo Buzzer',
+      homeworkStatus: 'completed',
+      remarks: 'Accurately calculated obstacle distance within 1cm precision.',
+      teacher: 'CHOU KIMHUOY',
+      updatedAt: '2026-08-22T11:00:00.000Z'
+    }
+  ]
+};
+
+// Default Seed Logbook Entries
+const DEFAULT_LOGBOOK_ENTRIES = [
+  {
+    id: 'log-001',
+    date: '2026-09-26',
+    sessionTime: '08:30 AM – 10:30 AM',
+    branch: 'Funmall',
+    courseLevel: 'Level 1: Foundations of Robotics & Coding',
+    sessionNumber: 4,
+    lessonTopic: 'Motors & Actuators Mechanism',
+    instructor: 'LUN RAKSA',
+    assistantTeacher: 'ROM PHEAKTRA',
+    roomLab: 'Robotics Lab A',
+    studentsPresent: 18,
+    studentsTotal: 20,
+    lessonSummary: 'Explained DC motor functionality, H-bridge driver principle, and torque vs speed tradeoffs. Demonstrated pulse-width modulation (PWM) speed regulation in block programming.',
+    activitiesCompleted: 'Students built a 2-wheel drive robot chassis and programmed forward, backward, pivot turns, and speed ramp-up cycles.',
+    homeworkAssigned: 'Sketch a 4-wheel robot layout and review analog speed values (0-255).',
+    materialsStatus: '10 TT motor pairs inspected; 1 motor gear loose - repaired on bench.',
+    remarks: 'Strong student engagement. SOK SEREY and DYLAN excelled in programming smooth motor acceleration curves.',
+    status: 'completed',
+    createdAt: '2026-09-26T10:35:00.000Z',
+    createdBy: 'lunraksa'
+  },
+  {
+    id: 'log-002',
+    date: '2026-09-27',
+    sessionTime: '10:30 AM – 12:30 PM',
+    branch: 'Aeon1',
+    courseLevel: 'Level 2: Microcontrollers & Sensor Systems',
+    sessionNumber: 3,
+    lessonTopic: 'Ultrasonic & Infrared Sensor Integration',
+    instructor: 'SEAN MONYNEATH',
+    assistantTeacher: 'CHOU KIMHUOY',
+    roomLab: 'Makerspace Studio 2',
+    studentsPresent: 14,
+    studentsTotal: 15,
+    lessonSummary: 'Covered HC-SR04 ultrasonic sensor echo-trigger timing logic, speed of sound distance calculation, and digital obstacle threshold filtering.',
+    activitiesCompleted: 'Students wired breadboards with Arduino Uno, implemented distance measurement display on serial monitor, and activated safety buzzer at <15cm obstacle proximity.',
+    homeworkAssigned: 'Read chapter on PWM motor driver integration for next week\'s obstacle avoidance algorithm.',
+    materialsStatus: '15 HC-SR04 sensors calibrated and returned to storage rack.',
+    remarks: 'Class completed all hands-on exercises 15 minutes ahead of schedule with zero wiring errors.',
+    status: 'completed',
+    createdAt: '2026-09-27T12:40:00.000Z',
+    createdBy: 'seanmonyneath'
+  },
+  {
+    id: 'log-003',
+    date: '2026-09-27',
+    sessionTime: '01:30 PM – 03:30 PM',
+    branch: 'Peng Huot',
+    courseLevel: 'Level 1: Foundations of Robotics & Coding',
+    sessionNumber: 5,
+    lessonTopic: 'Block-Based Programming Basics',
+    instructor: 'SRON SOVANNARY',
+    assistantTeacher: 'UONG VOLEAK',
+    roomLab: 'Innovation Room',
+    studentsPresent: 12,
+    studentsTotal: 12,
+    lessonSummary: 'Taught conditional IF/THEN statements, sensor state evaluations, and visual flowchart mapping to robotic decision trees.',
+    activitiesCompleted: 'Programmed robotic bot to navigate a mini maze by reacting to touch and light sensor input triggers.',
+    homeworkAssigned: 'Create a 3-step decision flowchart on paper for automatic parking.',
+    materialsStatus: 'All robotics kits intact; all battery packs recharged to 100%.',
+    remarks: '100% attendance recorded. Excellent teamwork during maze navigation challenges.',
+    status: 'completed',
+    createdAt: '2026-09-27T15:35:00.000Z',
+    createdBy: 'sronsovannary'
+  }
+];
+
+window.storageManager = new StorageManager();
